@@ -1,0 +1,676 @@
+// Prisma schema — Shabeeran Mustafa School Management Portal
+// Phase 1: Full schema with all roles, auth hardening, audit log
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum Role {
+  admin
+  headmaster
+  accountant
+  teacher
+  parent
+  student
+  attendanceMarker
+}
+
+enum AttendanceStatus {
+  Present
+  Absent
+  Late
+  Leave
+  Holiday
+}
+
+enum AttendanceMethod {
+  qr
+  manual
+}
+
+enum LeaveStatus {
+  Pending
+  Approved
+  Rejected
+}
+
+enum FeePaymentStatus {
+  Paid
+  Partial
+  Unpaid
+  Overdue
+}
+
+enum WhatsAppStatus {
+  Pending
+  Sent
+  Failed
+  Dry
+}
+
+enum PaymentMode {
+  Cash
+  Online
+  Cheque
+}
+
+enum StaffStatus {
+  active
+  inactive
+  archived
+}
+
+enum SyllabusTopicStatus {
+  NotStarted
+  InProgress
+  Completed
+}
+
+// ─────────────────────────────────────────────
+// USERS & AUTH
+// ─────────────────────────────────────────────
+
+model User {
+  id                 Int       @id @default(autoincrement())
+  username           String    @unique
+  email              String?   @unique
+  passwordHash       String
+  role               Role
+  mustChangePassword Boolean   @default(true)
+  isLocked           Boolean   @default(false)
+  failedLoginCount   Int       @default(0)
+  lockedUntil        DateTime?
+  staffId            Int?      @unique
+  studentId          Int?      @unique
+  familyId           Int?
+  createdBy          Int?      // userId of admin who created this user
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
+
+  staff      Staff?    @relation(fields: [staffId], references: [id])
+  student    Student?  @relation(fields: [studentId], references: [id])
+  family     Family?   @relation(fields: [familyId], references: [id])
+  loginLogs  LoginLog[]
+  auditLogs  AuditLog[]
+
+  @@index([role])
+  @@index([familyId])
+}
+
+model LoginLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  username   String
+  ip         String?
+  userAgent  String?  @db.Text
+  success    Boolean
+  failReason String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  action     String   // CREATE | UPDATE | DELETE | APPROVE | REJECT | LOCK | UNLOCK
+  entityType String   // Student | Family | FeeRecord | Attendance | etc.
+  entityId   String
+  oldValue   Json?
+  newValue   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────
+// SCHOOL SETTINGS
+// ─────────────────────────────────────────────
+
+model SchoolSettings {
+  id                   Int      @id @default(autoincrement())
+  name                 String   @default("Shabeeran Mustafa School Bhudal Abad")
+  logoUrl              String?
+  address              String?  @db.Text
+  phone                String?
+  email                String?
+  academicYear         String   @default("2026-27")
+  workingDays          String[] @default(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"])
+  attendanceCutoffTime String   @default("08:30") // HH:MM 24h
+  monthlyLeaveQuota    Int      @default(2)
+  yearlyLeaveQuota     Int      @default(20)
+  vacationMonths       String[] @default(["June","July"])
+  siblingDiscount2nd   Decimal  @default(10) @db.Decimal(5, 2)  // % discount for 2nd child
+  siblingDiscount3rd   Decimal  @default(15) @db.Decimal(5, 2)  // % discount for 3rd+ child
+  updatedAt            DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────
+// ACADEMIC STRUCTURE
+// ─────────────────────────────────────────────
+
+model Class {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique  // "6th", "7th", etc.
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  sections         Section[]
+  feeStructures    FeeStructure[]
+  teacherAssignments TeacherAssignment[]
+  timetableSlots   TimetableSlot[]
+  students         Student[]
+  exams            Exam[]
+  syllabusTopics   SyllabusTopic[]
+}
+
+model Section {
+  id             Int      @id @default(autoincrement())
+  classId        Int
+  name           String   // "A", "B", "C"
+  classTeacherId Int?     // staffId
+
+  createdAt DateTime @default(now())
+
+  class        Class  @relation(fields: [classId], references: [id])
+  classTeacher Staff? @relation("ClassTeacher", fields: [classTeacherId], references: [id])
+
+  students           Student[]
+  teacherAssignments TeacherAssignment[]
+  timetableSlots     TimetableSlot[]
+  studentAttendances StudentAttendance[]
+  syllabusTopics     SyllabusTopic[]
+  attendanceMarkerAssignments AttendanceMarkerAssignment[]
+
+  @@unique([classId, name])
+  @@index([classId])
+}
+
+model Subject {
+  id        Int      @id @default(autoincrement())
+  name      String
+  code      String?
+  createdAt DateTime @default(now())
+
+  teacherAssignments TeacherAssignment[]
+  timetableSlots     TimetableSlot[]
+  examMarks          ExamMark[]
+  syllabusTopics     SyllabusTopic[]
+
+  @@unique([name])
+}
+
+model TeacherAssignment {
+  id           Int      @id @default(autoincrement())
+  staffId      Int
+  classId      Int
+  sectionId    Int
+  subjectId    Int
+  academicYear String
+  createdAt    DateTime @default(now())
+
+  staff   Staff   @relation(fields: [staffId], references: [id])
+  class   Class   @relation(fields: [classId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([staffId, classId, sectionId, subjectId, academicYear])
+  @@index([staffId])
+  @@index([classId, sectionId])
+}
+
+// ─────────────────────────────────────────────
+// STAFF (replaces Teacher)
+// ─────────────────────────────────────────────
+
+model Staff {
+  id              Int         @id @default(autoincrement())
+  staffCode       String      @unique
+  name            String
+  cnic            String?     @unique
+  phone           String
+  whatsAppNumber  String?
+  email           String?
+  address         String?     @db.Text
+  qualification   String?     @db.Text
+  designation     String?
+  joiningDate     DateTime?
+  status          StaffStatus @default(active)
+  photoUrl        String?
+  qrToken         String      @unique @default(cuid())
+  qrTokenIssuedAt DateTime    @default(now())
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  deletedAt       DateTime?
+
+  user                   User?
+  classTeacherOf         Section[]          @relation("ClassTeacher")
+  teacherAssignments     TeacherAssignment[]
+  timetableSlots         TimetableSlot[]
+  leaveRequests          LeaveRequest[]
+  substituteAssignments  SubstituteAssignment[]
+  teacherAttendances     TeacherAttendance[]
+  scannedAttendances     TeacherAttendance[] @relation("ScannedBy")
+  markerAssignments      AttendanceMarkerAssignment[]
+  markedStudentAttendances StudentAttendance[] @relation("MarkedBy")
+  examMarks              ExamMark[]
+
+  @@index([status])
+  @@index([qrToken])
+}
+
+// ─────────────────────────────────────────────
+// FAMILIES & STUDENTS
+// ─────────────────────────────────────────────
+
+model Family {
+  id             Int       @id @default(autoincrement())
+  familyCode     String    @unique
+  parentName     String
+  whatsAppNumber String?
+  cnic           String?   @unique
+  address        String    @db.Text
+  email          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  students           Student[]
+  users              User[]
+  studentFeeRecords  StudentFeeRecord[]
+  payments           Payment[]
+  whatsAppMessages   WhatsAppMessage[]
+}
+
+model Student {
+  id              Int       @id @default(autoincrement())
+  studentCode     String    @unique
+  name            String
+  fatherName      String?
+  bFormOrCnic     String?
+  dateOfBirth     DateTime
+  admissionDate   DateTime?
+  classId         Int
+  sectionId       Int
+  rollNumber      String
+  familyId        Int
+  photoUrl        String?
+  qrToken         String    @unique @default(cuid())
+  qrTokenIssuedAt DateTime  @default(now())
+  status          String    @default("active") // active | inactive | archived
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  class   Class   @relation(fields: [classId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  family  Family  @relation(fields: [familyId], references: [id])
+  user    User?
+
+  studentAttendances StudentAttendance[]
+  studentFeeRecords  StudentFeeRecord[]
+  paymentAllocations PaymentAllocation[]
+  examMarks          ExamMark[]
+
+  @@unique([rollNumber, classId, sectionId])
+  @@index([familyId])
+  @@index([classId, sectionId])
+  @@index([qrToken])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────
+// STUDENT ATTENDANCE
+// ─────────────────────────────────────────────
+
+model StudentAttendance {
+  id              Int              @id @default(autoincrement())
+  studentId       Int
+  sectionId       Int
+  date            DateTime         @db.Date
+  status          AttendanceStatus
+  method          AttendanceMethod @default(manual)
+  isLate          Boolean          @default(false)
+  lateMinutes     Int?
+  markedById      Int?             // staffId who scanned/marked
+  editReason      String?          @db.Text
+  editRequestedAt DateTime?
+  editApprovedBy  Int?             // staffId of headmaster
+  editApprovedAt  DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  student   Student @relation(fields: [studentId], references: [id])
+  section   Section @relation(fields: [sectionId], references: [id])
+  markedBy  Staff?  @relation("MarkedBy", fields: [markedById], references: [id])
+
+  @@unique([studentId, date])
+  @@index([sectionId, date])
+  @@index([studentId])
+  @@index([date])
+}
+
+// ─────────────────────────────────────────────
+// TEACHER ATTENDANCE
+// ─────────────────────────────────────────────
+
+model TeacherAttendance {
+  id          Int              @id @default(autoincrement())
+  staffId     Int
+  date        DateTime         @db.Date
+  status      AttendanceStatus
+  method      AttendanceMethod @default(manual)
+  scannedById Int?             // staffId of the attendance marker
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  staff     Staff  @relation(fields: [staffId], references: [id])
+  scannedBy Staff? @relation("ScannedBy", fields: [scannedById], references: [id])
+
+  @@unique([staffId, date])
+  @@index([staffId])
+  @@index([date])
+}
+
+model AttendanceMarkerAssignment {
+  id          Int      @id @default(autoincrement())
+  staffId     Int      // who is assigned as marker
+  sectionId   Int?     // null = teacher marker (marks all teachers)
+  markerType  String   // "student" | "teacher"
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  assignedBy  Int      // userId
+  createdAt   DateTime @default(now())
+
+  staff   Staff    @relation(fields: [staffId], references: [id])
+  section Section? @relation(fields: [sectionId], references: [id])
+
+  @@index([staffId])
+  @@index([startDate, endDate])
+}
+
+// ─────────────────────────────────────────────
+// TIMETABLE
+// ─────────────────────────────────────────────
+
+model TimetableSlot {
+  id           Int      @id @default(autoincrement())
+  classId      Int
+  sectionId    Int
+  subjectId    Int
+  staffId      Int
+  dayOfWeek    Int      // 1=Mon … 6=Sat
+  period       Int      // 1-8
+  startTime    String   // "08:00"
+  endTime      String   // "08:45"
+  academicYear String
+  createdAt    DateTime @default(now())
+
+  class   Class   @relation(fields: [classId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+  staff   Staff   @relation(fields: [staffId], references: [id])
+
+  substituteAssignments SubstituteAssignment[]
+
+  // A teacher cannot be in two places at once
+  @@unique([staffId, dayOfWeek, period, academicYear])
+  // A section cannot have two classes at the same time
+  @@unique([sectionId, dayOfWeek, period, academicYear])
+  @@index([classId, sectionId])
+  @@index([staffId])
+}
+
+// ─────────────────────────────────────────────
+// LEAVE MANAGEMENT
+// ─────────────────────────────────────────────
+
+model LeaveRequest {
+  id              Int         @id @default(autoincrement())
+  staffId         Int
+  type            String      // Casual | Medical | Emergency | Other
+  startDate       DateTime    @db.Date
+  endDate         DateTime    @db.Date
+  days            Int
+  reason          String      @db.Text
+  status          LeaveStatus @default(Pending)
+  approvedBy      Int?
+  approvedAt      DateTime?
+  rejectionReason String?     @db.Text
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  staff                 Staff                  @relation(fields: [staffId], references: [id])
+  substituteAssignments SubstituteAssignment[]
+
+  @@index([staffId])
+  @@index([status])
+}
+
+model SubstituteAssignment {
+  id                 Int      @id @default(autoincrement())
+  leaveRequestId     Int
+  timetableSlotId    Int
+  substituteStaffId  Int
+  date               DateTime @db.Date
+  notificationSent   Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  leaveRequest    LeaveRequest  @relation(fields: [leaveRequestId], references: [id])
+  timetableSlot   TimetableSlot @relation(fields: [timetableSlotId], references: [id])
+  substituteStaff Staff         @relation(fields: [substituteStaffId], references: [id])
+
+  @@index([leaveRequestId])
+}
+
+// ─────────────────────────────────────────────
+// FEES
+// ─────────────────────────────────────────────
+
+model FeeStructure {
+  id           Int      @id @default(autoincrement())
+  classId      Int
+  academicYear String
+  classGroup   String   @default("General") // Primary | Middle | Secondary Science | Secondary Arts
+  monthlyFee   Decimal  @default(1500) @db.Decimal(10, 2)
+  admissionFee Decimal  @default(0) @db.Decimal(10, 2)
+  examFee      Decimal  @default(0) @db.Decimal(10, 2)
+  labFee       Decimal  @default(0) @db.Decimal(10, 2)
+  sportsFee    Decimal  @default(0) @db.Decimal(10, 2)
+  lateFine     Decimal  @default(100) @db.Decimal(10, 2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  class Class @relation(fields: [classId], references: [id])
+
+  @@unique([classId, academicYear])
+}
+
+// One row per student per month — the editable grid
+model StudentFeeRecord {
+  id               Int              @id @default(autoincrement())
+  studentId        Int
+  familyId         Int
+  classId          Int
+  academicYear     String
+  month            Int              // 1-12
+  monthlyFee       Decimal          @default(0) @db.Decimal(10, 2)
+  fine             Decimal          @default(0) @db.Decimal(10, 2)
+  discount         Decimal          @default(0) @db.Decimal(10, 2)
+  previousDues     Decimal          @default(0) @db.Decimal(10, 2)
+  paid             Decimal          @default(0) @db.Decimal(10, 2)
+  // totalDue and balance are computed server-side, NOT stored
+  status           FeePaymentStatus @default(Unpaid)
+  adjustmentReason String?          @db.Text
+  adjustedBy       Int?             // userId of HM or Admin
+  adjustedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  student            Student             @relation(fields: [studentId], references: [id])
+  family             Family              @relation(fields: [familyId], references: [id])
+  paymentAllocations PaymentAllocation[]
+
+  @@unique([studentId, academicYear, month])
+  @@index([familyId, academicYear, month])
+  @@index([status, academicYear])
+}
+
+model Payment {
+  id            Int         @id @default(autoincrement())
+  familyId      Int
+  amount        Decimal     @db.Decimal(10, 2)
+  paymentDate   DateTime    @db.Date
+  paymentMode   PaymentMode
+  receiptNumber String      @unique
+  notes         String?     @db.Text
+  recordedBy    Int         // userId
+  reversedBy    Int?
+  reversedAt    DateTime?
+  reversalReason String?    @db.Text
+  createdAt     DateTime    @default(now())
+
+  family             Family              @relation(fields: [familyId], references: [id])
+  paymentAllocations PaymentAllocation[]
+
+  @@index([familyId])
+  @@index([paymentDate])
+}
+
+model PaymentAllocation {
+  id                 Int     @id @default(autoincrement())
+  paymentId          Int
+  studentFeeRecordId Int
+  studentId          Int
+  amount             Decimal @db.Decimal(10, 2)
+
+  payment          Payment          @relation(fields: [paymentId], references: [id])
+  studentFeeRecord StudentFeeRecord @relation(fields: [studentFeeRecordId], references: [id])
+  student          Student          @relation(fields: [studentId], references: [id])
+
+  @@index([paymentId])
+  @@index([studentFeeRecordId])
+}
+
+// ─────────────────────────────────────────────
+// WHATSAPP
+// ─────────────────────────────────────────────
+
+model WhatsAppMessage {
+  id           Int            @id @default(autoincrement())
+  familyId     Int
+  templateKey  String
+  payload      Json
+  status       WhatsAppStatus @default(Pending)
+  provider     String         @default("dry-run")
+  sentAt       DateTime?
+  errorMessage String?        @db.Text
+  retryCount   Int            @default(0)
+  scheduledAt  DateTime?
+  createdAt    DateTime       @default(now())
+
+  family Family           @relation(fields: [familyId], references: [id])
+  logs   WhatsAppLog[]
+
+  @@index([familyId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model WhatsAppLog {
+  id        Int      @id @default(autoincrement())
+  messageId Int
+  event     String
+  detail    String?  @db.Text
+  createdAt DateTime @default(now())
+
+  message WhatsAppMessage @relation(fields: [messageId], references: [id])
+
+  @@index([messageId])
+}
+
+// ─────────────────────────────────────────────
+// RESULTS
+// ─────────────────────────────────────────────
+
+model Exam {
+  id           Int      @id @default(autoincrement())
+  name         String
+  term         String   // Mid | Final | Annual
+  academicYear String
+  classId      Int
+  isLocked     Boolean  @default(false)
+  lockedBy     Int?
+  lockedAt     DateTime?
+  createdAt    DateTime @default(now())
+
+  class     Class      @relation(fields: [classId], references: [id])
+  examMarks ExamMark[]
+
+  @@index([classId, academicYear])
+}
+
+model ExamMark {
+  id            Int      @id @default(autoincrement())
+  examId        Int
+  studentId     Int
+  subjectId     Int
+  staffId       Int
+  maxMarks      Int
+  obtainedMarks Int
+  // grade and percentage computed server-side
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  exam    Exam    @relation(fields: [examId], references: [id])
+  student Student @relation(fields: [studentId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+  staff   Staff   @relation(fields: [staffId], references: [id])
+
+  @@unique([examId, studentId, subjectId])
+  @@index([examId, studentId])
+}
+
+// ─────────────────────────────────────────────
+// SYLLABUS
+// ─────────────────────────────────────────────
+
+model SyllabusTopic {
+  id           Int                 @id @default(autoincrement())
+  classId      Int
+  sectionId    Int
+  subjectId    Int
+  staffId      Int
+  academicYear String
+  topicName    String
+  status       SyllabusTopicStatus @default(NotStarted)
+  completedAt  DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  class   Class   @relation(fields: [classId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  @@index([staffId, subjectId, classId])
+}
