@@ -30,7 +30,7 @@ export async function GET(
     }
 
     return NextResponse.json({ message })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error fetching WhatsApp message logs:', err)
     return NextResponse.json({ error: 'Failed to fetch message logs' }, { status: 500 })

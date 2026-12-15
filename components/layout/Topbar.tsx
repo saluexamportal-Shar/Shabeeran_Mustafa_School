@@ -228,7 +228,6 @@ export function Topbar({
 
   const menuRef = useRef<HTMLDivElement>(null)
   const notifRef = useRef<HTMLDivElement>(null)
-  const searchInputRef = useRef<HTMLInputElement>(null)
 
   // Filter searchable items by role and query
   const filteredPages = useMemo(() => {
@@ -243,16 +242,17 @@ export function Topbar({
     )
   }, [user.role, searchQuery])
 
-  // Reset selected index when query changes
-  useEffect(() => {
+  function updateSearch(query: string) {
+    setSearchQuery(query)
     setSelectedIndex(0)
-  }, [searchQuery])
+  }
 
   // Global Cmd+K / Ctrl+K listener and Escape listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault()
+        updateSearch('')
         setSearchOpen((prev) => !prev)
       } else if (e.key === 'Escape') {
         setMenuOpen(false)
@@ -263,17 +263,6 @@ export function Topbar({
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
-
-  // Auto-focus search input when palette opens
-  useEffect(() => {
-    if (searchOpen) {
-      setTimeout(() => {
-        searchInputRef.current?.focus()
-      }, 50)
-    } else {
-      setSearchQuery('')
-    }
-  }, [searchOpen])
 
   // Keyboard navigation within command palette
   const handlePaletteKeyDown = (e: React.KeyboardEvent) => {
@@ -324,7 +313,10 @@ export function Topbar({
         <div className="hidden md:flex items-center flex-1 max-w-md mx-4">
           <button
             type="button"
-            onClick={() => setSearchOpen(true)}
+            onClick={() => {
+              updateSearch('')
+              setSearchOpen(true)
+            }}
             className="w-full relative flex items-center pl-9 pr-12 py-1.5 bg-slate-50 border border-border rounded-[10px] text-xs text-secondary cursor-pointer hover:bg-slate-100/80 transition-colors focus:outline-none text-left"
           >
             <Search className="w-4 h-4 text-muted absolute left-3 pointer-events-none" />
@@ -448,10 +440,10 @@ export function Topbar({
             <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-slate-50/60">
               <Search className="w-4 h-4 text-muted shrink-0" />
               <input
-                ref={searchInputRef}
+                autoFocus
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => updateSearch(e.target.value)}
                 onKeyDown={handlePaletteKeyDown}
                 placeholder="Jump to any page... (e.g. attendance, students, settings)"
                 className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted focus:outline-none"
@@ -459,7 +451,7 @@ export function Topbar({
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => updateSearch('')}
                   className="p-1 text-muted hover:text-foreground rounded"
                 >
                   <X className="w-3.5 h-3.5" />

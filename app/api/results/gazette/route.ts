@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { requireAuth } from '@/lib/permissions'
 import { computeClassRankings, calculateGrade } from '@/lib/results'
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Fetch students
-    const studentWhere: any = {
+    const studentWhere: Prisma.StudentWhereInput = {
       classId: exam.classId,
       deletedAt: null,
       status: 'active',
@@ -148,7 +149,7 @@ export async function GET(req: NextRequest) {
         classAveragePercentage,
       },
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error compiling gazette:', err)
     return NextResponse.json({ error: 'Failed to compile gazette' }, { status: 500 })

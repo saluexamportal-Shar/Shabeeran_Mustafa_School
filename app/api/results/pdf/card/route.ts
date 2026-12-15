@@ -123,7 +123,7 @@ export async function GET(req: NextRequest) {
       const maxMarks = mark?.max ?? 100
       const obtained = mark?.obtained ?? 0
       const passMarks = Math.ceil(maxMarks * 0.33)
-      const { percentage, grade, remark, isPassing } = calculateGrade(obtained, maxMarks)
+      const { percentage, grade, isPassing } = calculateGrade(obtained, maxMarks)
 
       grandTotalMax += maxMarks
       grandTotalObtained += obtained
@@ -261,7 +261,8 @@ export async function GET(req: NextRequest) {
     })
 
     // Summary Box
-    const tableEndY = (doc as any).lastAutoTable.finalY + 6
+    const { lastAutoTable } = doc as jsPDF & { lastAutoTable: { finalY: number } }
+    const tableEndY = lastAutoTable.finalY + 6
     doc.setDrawColor(226, 232, 240)
     doc.setFillColor(248, 250, 252)
     doc.roundedRect(14, tableEndY, 182, 34, 2, 2, 'FD')
@@ -344,7 +345,7 @@ export async function GET(req: NextRequest) {
         'Content-Disposition': `inline; filename="${fileName}"`,
       },
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error generating result card PDF:', err)
     return NextResponse.json({ error: 'Failed to generate result card PDF' }, { status: 500 })

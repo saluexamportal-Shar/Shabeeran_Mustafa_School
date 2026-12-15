@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   QrCode,
-  CheckCircle2,
   AlertTriangle,
   Clock,
   Volume2,
@@ -11,7 +10,6 @@ import {
   Camera,
   ArrowLeft,
   Keyboard,
-  User,
   ShieldCheck,
   RefreshCw,
 } from 'lucide-react'

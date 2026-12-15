@@ -6,7 +6,6 @@ import {
   Layers,
   Edit2,
   Trash2,
-  Users,
   GraduationCap,
   ChevronDown,
   ChevronUp,

@@ -91,7 +91,7 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateDefinition> = {
  * Interpolates variables in a template string.
  * Example: "Dear {parentName}" + { parentName: "Ali" } => "Dear Ali"
  */
-export function interpolate(template: string, vars: Record<string, any>): string {
+export function interpolate(template: string, vars: Record<string, unknown>): string {
   return template.replace(/\{(\w+)\}/g, (match, key) => {
     if (vars[key] !== undefined && vars[key] !== null) {
       return String(vars[key])
@@ -106,11 +106,11 @@ export function interpolate(template: string, vars: Record<string, any>): string
 export function renderTemplate(
   templateKey: string,
   lang: TemplateLanguage,
-  vars: Record<string, any>
+  vars: Record<string, unknown>
 ): string {
   const def = TEMPLATE_REGISTRY[templateKey]
   if (!def) {
-    return vars.message || `[Template ${templateKey} not found]`
+    return vars.message ? String(vars.message) : `[Template ${templateKey} not found]`
   }
 
   const rawTemplate = def.templates[lang] || def.templates.EN

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth, isAdminOrHeadmaster } from '@/lib/permissions'
 import { writeAuditLog } from '@/lib/audit'
-import { SyllabusTopicStatus } from '@prisma/client'
+import { type Prisma, SyllabusTopicStatus } from '@prisma/client'
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     const subjectId = searchParams.get('subjectId') ? parseInt(searchParams.get('subjectId')!, 10) : undefined
     const academicYear = searchParams.get('academicYear') || '2026-27'
 
-    const where: any = { academicYear }
+    const where: Prisma.SyllabusTopicWhereInput = { academicYear }
     if (classId) where.classId = classId
     if (sectionId) where.sectionId = sectionId
     if (subjectId) where.subjectId = subjectId
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
         coveragePercent,
       },
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error fetching syllabus topics:', err)
     return NextResponse.json({ error: 'Failed to fetch syllabus topics' }, { status: 500 })
@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
     })
 
     return NextResponse.json({ topic }, { status: 201 })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error creating syllabus topic:', err)
     return NextResponse.json({ error: 'Failed to create syllabus topic' }, { status: 500 })

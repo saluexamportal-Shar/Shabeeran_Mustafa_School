@@ -95,8 +95,6 @@ export async function GET(req: NextRequest) {
     const challanMonth = `${monthNames[monthNum]} ${academicYear}`
 
     // Calculate total family fees
-    let totalFamilyDue = 0
-    let totalFamilyPaid = 0
     let totalFamilyBalance = 0
 
     const studentRows: {
@@ -113,8 +111,6 @@ export async function GET(req: NextRequest) {
       const feeRec = student.studentFeeRecords[0]
       if (feeRec) {
         const { totalDue, balance } = computeFeeValues(feeRec)
-        totalFamilyDue += totalDue
-        totalFamilyPaid += Number(feeRec.paid)
         totalFamilyBalance += balance
 
         studentRows.push({

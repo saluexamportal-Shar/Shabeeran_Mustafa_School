@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireRole } from '@/lib/permissions'
-import { WhatsAppStatus } from '@prisma/client'
+import { type Prisma, WhatsAppStatus } from '@prisma/client'
 import { enqueueFeeReminders, enqueueSingleMessage, dispatchQueue } from '@/lib/whatsapp/queue'
 import { getWhatsAppProvider } from '@/lib/whatsapp/provider'
 
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const status = searchParams.get('status')
     const search = searchParams.get('search')?.trim()
 
-    const where: any = {}
+    const where: Prisma.WhatsAppMessageWhereInput = {}
 
     if (status && status !== 'all') {
       where.status = status as WhatsAppStatus
@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
         isDryRun: provider.isDryRun,
       },
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error fetching WhatsApp queue:', err)
     return NextResponse.json({ error: 'Failed to fetch WhatsApp queue' }, { status: 500 })
@@ -170,11 +170,11 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ error: `Unknown action: "${action}"` }, { status: 400 })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error in WhatsApp queue action:', err)
     return NextResponse.json(
-      { error: err?.message || 'Failed to process WhatsApp action' },
+      { error: (err instanceof Error && err.message) || 'Failed to process WhatsApp action' },
       { status: 500 }
     )
   }

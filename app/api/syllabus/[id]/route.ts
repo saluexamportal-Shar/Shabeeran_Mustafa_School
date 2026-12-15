@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth, isAdminOrHeadmaster } from '@/lib/permissions'
 import { writeAuditLog } from '@/lib/audit'
-import { SyllabusTopicStatus } from '@prisma/client'
+import { type Prisma, SyllabusTopicStatus } from '@prisma/client'
 
 export async function PATCH(
   req: NextRequest,
@@ -36,7 +36,7 @@ export async function PATCH(
     const body = await req.json()
     const { status, topicName } = body
 
-    const dataToUpdate: any = {}
+    const dataToUpdate: Prisma.SyllabusTopicUpdateInput = {}
     if (topicName && topicName.trim()) {
       dataToUpdate.topicName = topicName.trim()
     }
@@ -70,7 +70,7 @@ export async function PATCH(
     })
 
     return NextResponse.json({ topic: updated })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error updating syllabus topic:', err)
     return NextResponse.json({ error: 'Failed to update syllabus topic' }, { status: 500 })
@@ -106,7 +106,7 @@ export async function DELETE(
     })
 
     return NextResponse.json({ message: 'Syllabus topic deleted successfully' })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error deleting syllabus topic:', err)
     return NextResponse.json({ error: 'Failed to delete syllabus topic' }, { status: 500 })

@@ -1,24 +1,18 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
+import type { Role } from '@prisma/client'
 import {
   Award,
   BookOpen,
   CheckCircle2,
-  Clock,
   Download,
   FileSpreadsheet,
-  FileText,
   Lock,
   Plus,
-  RefreshCw,
-  Search,
   Sparkles,
   Unlock,
-  AlertTriangle,
   GraduationCap,
-  Layers,
-  ChevronRight,
   User,
 } from 'lucide-react'
 import {
@@ -29,7 +23,6 @@ import {
   Badge,
   Input,
   Select,
-  ConfirmDialog,
   EmptyState,
   Skeleton,
 } from '@/components/ui'
@@ -94,10 +87,9 @@ interface MarkRosterStudent {
   isPassing: boolean | null
 }
 
-export default function ResultsClientView({ user }: { user: any }) {
-  const isAdminOrHeadmaster = user.role === 'admin' || user.role === 'headmaster'
-  const isTeacher = user.role === 'teacher'
-  const isParentOrStudent = user.role === 'parent' || user.role === 'student'
+export default function ResultsClientView({ role }: { role: Role }) {
+  const isAdminOrHeadmaster = role === 'admin' || role === 'headmaster'
+  const isParentOrStudent = role === 'parent' || role === 'student'
 
   const [activeTab, setActiveTab] = useState<'gazette' | 'entry' | 'cards'>(
     isParentOrStudent ? 'cards' : 'gazette'
@@ -245,8 +237,8 @@ export default function ResultsClientView({ user }: { user: any }) {
       await fetchExams()
       if (activeTab === 'gazette') await fetchGazette()
       if (activeTab === 'entry') await fetchEntryRoster()
-    } catch (err: any) {
-      alert(err.message || 'Error updating lock')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Error updating lock')
     }
   }
 
@@ -270,8 +262,8 @@ export default function ResultsClientView({ user }: { user: any }) {
       setCreateExamOpen(false)
       setExamName('')
       await fetchExams()
-    } catch (err: any) {
-      alert(err.message || 'Error creating exam')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Error creating exam')
     } finally {
       setSubmittingExam(false)
     }
@@ -303,8 +295,8 @@ export default function ResultsClientView({ user }: { user: any }) {
       if (!res.ok) throw new Error(data.error || 'Failed to save marks')
       setSaveSuccessNotice(data.message)
       await fetchEntryRoster()
-    } catch (err: any) {
-      alert(err.message || 'Error saving marks')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Error saving marks')
     } finally {
       setSavingMarks(false)
     }

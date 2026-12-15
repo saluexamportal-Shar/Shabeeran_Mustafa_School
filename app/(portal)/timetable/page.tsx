@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   Calendar,
-  Clock,
   Printer,
   Plus,
   Trash2,
@@ -14,7 +13,6 @@ import {
   BookOpen,
   Coffee,
   X,
-  ChevronRight,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
@@ -28,7 +26,6 @@ import {
   Select,
   Badge,
   Skeleton,
-  EmptyState,
   ConfirmDialog,
   KpiCard,
 } from '@/components/ui'
@@ -145,16 +142,11 @@ export default function TimetablePage() {
     // Fetch classes
     fetch('/api/classes')
       .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setClasses(data)
-          if (data.length > 0) {
-            setSelectedClassId(data[0].id)
-            if (data[0].sections?.length > 0) {
-              setSelectedSectionId(data[0].sections[0].id)
-            }
-          }
-        }
+      .then(({ classes: classList }) => {
+        if (!Array.isArray(classList)) return
+        setClasses(classList)
+        setSelectedClassId(classList[0]?.id ?? '')
+        setSelectedSectionId(classList[0]?.sections[0]?.id ?? '')
       })
       .catch(console.error)
 
@@ -162,7 +154,7 @@ export default function TimetablePage() {
     fetch('/api/subjects')
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data)) setSubjects(data)
+        if (Array.isArray(data.subjects)) setSubjects(data.subjects)
       })
       .catch(console.error)
 
@@ -170,7 +162,7 @@ export default function TimetablePage() {
     fetch('/api/staff')
       .then((r) => r.json())
       .then((data) => {
-        if (Array.isArray(data)) setStaffList(data)
+        if (Array.isArray(data.staff)) setStaffList(data.staff)
       })
       .catch(console.error)
   }, [])

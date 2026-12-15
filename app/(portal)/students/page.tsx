@@ -15,7 +15,6 @@ import {
   Phone,
   ChevronDown,
   X,
-  UploadCloud,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { DataTable } from '@/components/shared/DataTable'

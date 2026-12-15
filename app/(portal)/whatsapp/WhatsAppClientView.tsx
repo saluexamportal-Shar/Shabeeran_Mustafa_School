@@ -33,7 +33,12 @@ interface WhatsAppItem {
   id: number
   familyId: number
   templateKey: string
-  payload: Record<string, any>
+  payload: {
+    language?: TemplateLanguage
+    whatsAppNumber?: string
+    amount?: string | number
+    childrenNames?: string
+  } | null
   status: 'Pending' | 'Sent' | 'Failed' | 'Dry'
   provider: string
   sentAt: string | null
@@ -67,7 +72,7 @@ interface MessageLog {
   createdAt: string
 }
 
-export default function WhatsAppClientView({ user }: { user: any }) {
+export default function WhatsAppClientView() {
   const [items, setItems] = useState<WhatsAppItem[]>([])
   const [stats, setStats] = useState<WhatsAppStats>({
     total: 0,
@@ -131,7 +136,7 @@ export default function WhatsAppClientView({ user }: { user: any }) {
       if (!res.ok) throw new Error('Failed to load queue')
       const data = await res.json()
       setItems(data.items || [])
-      setStats(data.stats || stats)
+      if (data.stats) setStats(data.stats)
       setTotalPages(data.totalPages || 1)
     } catch (err) {
       console.error(err)
@@ -155,8 +160,8 @@ export default function WhatsAppClientView({ user }: { user: any }) {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to dispatch queue')
       await fetchQueue()
-    } catch (err: any) {
-      alert(err.message || 'Dispatch error')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Dispatch error')
     } finally {
       setDispatching(false)
     }
@@ -186,8 +191,8 @@ export default function WhatsAppClientView({ user }: { user: any }) {
         setBatchModalOpen(false)
         setBatchResult(null)
       }, 1500)
-    } catch (err: any) {
-      alert(err.message || 'Error queuing reminders')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Error queuing reminders')
     } finally {
       setBatchSubmitting(false)
     }
@@ -202,8 +207,8 @@ export default function WhatsAppClientView({ user }: { user: any }) {
       })
       if (!res.ok) throw new Error('Failed to requeue message')
       await fetchQueue()
-    } catch (err: any) {
-      alert(err.message || 'Retry error')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Retry error')
     }
   }
 
@@ -221,8 +226,8 @@ export default function WhatsAppClientView({ user }: { user: any }) {
           })
           if (!res.ok) throw new Error('Failed to delete message')
           await fetchQueue()
-        } catch (err: any) {
-          alert(err.message || 'Delete error')
+        } catch (err) {
+          alert(err instanceof Error && err.message ? err.message : 'Delete error')
         }
       },
     })
@@ -236,7 +241,7 @@ export default function WhatsAppClientView({ user }: { user: any }) {
       if (!res.ok) throw new Error('Failed to fetch logs')
       const data = await res.json()
       setLogsList(data.message?.logs || [])
-    } catch (err: any) {
+    } catch (err) {
       console.error(err)
       setLogsList([])
     } finally {
@@ -427,7 +432,7 @@ export default function WhatsAppClientView({ user }: { user: any }) {
               </thead>
               <tbody className="divide-y divide-border/60">
                 {items.map((item) => {
-                  const p = (item.payload || {}) as Record<string, any>
+                  const p = item.payload ?? {}
                   const lang = p.language || 'EN'
                   const isUrdu = lang === 'UR'
 

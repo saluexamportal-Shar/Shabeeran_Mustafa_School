@@ -3,26 +3,15 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { db } from '@/lib/db'
 import {
-  GraduationCap,
-  Users,
-  UserCheck,
   CalendarCheck,
-  QrCode,
-  Settings as SettingsIcon,
-  BookOpen,
   DollarSign,
   MessageSquare,
   Award,
   Clock,
-  CheckCircle2,
-  AlertTriangle,
   Calendar,
-  Layers,
-  Sparkles,
-  TrendingUp,
 } from 'lucide-react'
 import type { Role } from '@prisma/client'
-import { KpiCard, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Button } from '@/components/ui'
+import { KpiCard, Card, CardHeader, CardTitle, CardDescription, Badge, Button } from '@/components/ui'
 import { getStaffLeaveBalance } from '@/lib/leave'
 import { computeFeeValues } from '@/lib/fees'
 
@@ -100,7 +89,7 @@ export default async function DashboardPage() {
       }),
     ])
 
-    const completed = topics.filter((t: any) => t.status === 'Completed').length
+    const completed = topics.filter((topic) => topic.status === 'Completed').length
     const coverage = topics.length > 0 ? Math.round((completed / topics.length) * 1000) / 10 : 0
 
     teacherData = {
@@ -164,14 +153,9 @@ export default async function DashboardPage() {
       }),
     ])
 
-    let totalDue = 0
-    let totalPaid = 0
     let totalBalance = 0
     for (const rec of feeRecords) {
-      const vals = computeFeeValues(rec)
-      totalDue += vals.totalDue
-      totalPaid += Number(rec.paid)
-      totalBalance += vals.balance
+      totalBalance += computeFeeValues(rec).balance
     }
 
     const totalAttendanceDays = recentAttendances.length
@@ -214,7 +198,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Students Enrolled"
               value={adminData.studentCount.toLocaleString()}
-              icon={GraduationCap}
+              iconName="students"
               accent="indigo"
               subtitle="Active student directory"
               href="/students"
@@ -222,7 +206,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Present Today"
               value={adminData.presentTodayCount.toLocaleString()}
-              icon={CalendarCheck}
+              iconName="calendar"
               accent="emerald"
               subtitle={`${adminData.absentTodayCount} absent today`}
               href="/attendance"
@@ -230,7 +214,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Staff Members"
               value={adminData.staffCount.toLocaleString()}
-              icon={Users}
+              iconName="users"
               accent="sky"
               subtitle={`${adminData.teachersOnLeaveCount} faculty on leave today`}
               href="/teacher-attendance"
@@ -238,7 +222,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Syllabus Pacing"
               value={`${adminData.syllabusCoveragePercent}%`}
-              icon={BookOpen}
+              iconName="book"
               accent="amber"
               subtitle={`${adminData.completedTopics} of ${adminData.totalTopics} topics taught`}
               href="/syllabus"
@@ -289,7 +273,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="My Assigned Classes"
               value={teacherData.assignments.length.toLocaleString()}
-              icon={BookOpen}
+              iconName="book"
               accent="indigo"
               subtitle="Teaching sections"
               href="/syllabus"
@@ -297,7 +281,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Classes Today"
               value={teacherData.timetableSlots.length.toLocaleString()}
-              icon={Calendar}
+              iconName="timetable"
               accent="sky"
               subtitle={`${todayDayName} scheduled periods`}
               href="/timetable"
@@ -305,7 +289,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Leave Quota"
               value={`${teacherData.leaveBal.remainingThisYear} Days`}
-              icon={Clock}
+              iconName="clock"
               accent="emerald"
               subtitle={`${teacherData.leaveBal.usedThisYear} days used this session`}
               href="/leave"
@@ -313,7 +297,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="My Syllabus Progress"
               value={`${teacherData.coveragePercent}%`}
-              icon={TrendingUp}
+              iconName="trend"
               accent="amber"
               subtitle={`${teacherData.completedTopics} of ${teacherData.totalTopics} chapters done`}
               href="/syllabus"
@@ -343,7 +327,7 @@ export default async function DashboardPage() {
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                {teacherData.timetableSlots.map((slot: any) => (
+                {teacherData.timetableSlots.map((slot) => (
                   <div
                     key={slot.id}
                     className="p-3.5 rounded-xl border border-border bg-card/60 shadow-2xs space-y-1"
@@ -376,7 +360,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Total Collections"
               value={`PKR ${accountantData.totalCollected.toLocaleString()}`}
-              icon={DollarSign}
+              iconName="dollar"
               accent="emerald"
               subtitle="All-time verified payments"
               href="/fees"
@@ -384,7 +368,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Pending Invoices"
               value={accountantData.pendingFeeCount.toLocaleString()}
-              icon={Clock}
+              iconName="clock"
               accent="amber"
               subtitle="Unpaid student fee records"
               href="/fees"
@@ -392,7 +376,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="WhatsApp Queue"
               value={accountantData.whatsappPending.toLocaleString()}
-              icon={MessageSquare}
+              iconName="message"
               accent="sky"
               subtitle="Pending reminder broadcasts"
               href="/whatsapp"
@@ -400,7 +384,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Total Families"
               value={accountantData.familyCount.toLocaleString()}
-              icon={Users}
+              iconName="families"
               accent="indigo"
               subtitle="Household fee billing units"
               href="/families"
@@ -441,14 +425,14 @@ export default async function DashboardPage() {
             <KpiCard
               title="Attendance Rate"
               value={`${parentStudentData.attendancePercent}%`}
-              icon={CalendarCheck}
+              iconName="calendar"
               accent="emerald"
               subtitle="Recent attendance history"
             />
             <KpiCard
               title="Fee Balance Due"
               value={`PKR ${Math.round(parentStudentData.totalBalance).toLocaleString()}`}
-              icon={DollarSign}
+              iconName="dollar"
               accent={parentStudentData.totalBalance > 0 ? 'amber' : 'emerald'}
               subtitle={parentStudentData.totalBalance > 0 ? 'Payment pending' : 'All clear'}
               href="/fees"
@@ -456,7 +440,7 @@ export default async function DashboardPage() {
             <KpiCard
               title="Enrolled Students"
               value={parentStudentData.students.length.toLocaleString()}
-              icon={GraduationCap}
+              iconName="students"
               accent="indigo"
               subtitle="Student profile accounts"
             />

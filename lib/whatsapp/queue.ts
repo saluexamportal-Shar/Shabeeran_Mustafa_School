@@ -4,7 +4,7 @@
  */
 
 import { db } from '@/lib/db'
-import { WhatsAppStatus } from '@prisma/client'
+import { type Prisma, WhatsAppStatus } from '@prisma/client'
 import { getWhatsAppProvider } from './provider'
 import { renderTemplate, TemplateLanguage } from './templates'
 import { computeFeeValues } from '@/lib/fees'
@@ -178,7 +178,7 @@ export async function enqueueFeeReminders(options: EnqueueFeeRemindersOptions) {
 export async function enqueueSingleMessage(data: {
   familyId: number
   templateKey: string
-  payload: Record<string, any>
+  payload: Prisma.InputJsonObject
   scheduledAt?: Date
 }) {
   const provider = getWhatsAppProvider()
@@ -240,14 +240,16 @@ export async function dispatchQueue(batchLimit: number = 20) {
       break
     }
 
-    const payload = (msg.payload || {}) as Record<string, any>
+    const payload = msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload)
+      ? msg.payload
+      : {}
     const recipientPhone = payload.whatsAppNumber || msg.family.whatsAppNumber
-    const lang = (payload.language as TemplateLanguage) || 'EN'
+    const lang = payload.language === 'UR' ? 'UR' : 'EN'
     const renderedText = renderTemplate(msg.templateKey, lang, payload)
 
     try {
       const result = await provider.send({
-        to: recipientPhone,
+        to: typeof recipientPhone === 'string' ? recipientPhone : null,
         templateKey: msg.templateKey,
         payload,
         renderedText,
@@ -302,14 +304,15 @@ export async function dispatchQueue(batchLimit: number = 20) {
 
         failed++
       }
-    } catch (err: any) {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : undefined
       processed++
       failed++
       await db.whatsAppMessage.update({
         where: { id: msg.id },
         data: {
           retryCount: { increment: 1 },
-          errorMessage: err?.message || 'Unexpected exception during dispatch',
+          errorMessage: message || 'Unexpected exception during dispatch',
           status: msg.retryCount >= 2 ? WhatsAppStatus.Failed : WhatsAppStatus.Pending,
         },
       })
@@ -318,7 +321,7 @@ export async function dispatchQueue(batchLimit: number = 20) {
         data: {
           messageId: msg.id,
           event: 'EXCEPTION',
-          detail: err?.message || 'Unhandled error during dispatch processing',
+          detail: message || 'Unhandled error during dispatch processing',
         },
       })
     }

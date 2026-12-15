@@ -4,7 +4,7 @@
  *
  * Creates:
  *  - School settings
- *  - One user per role (all with mustChangePassword = true except admin)
+ *  - Demo accounts for all roles, including one first-login test account
  *  - Sample classes and sections
  */
 
@@ -59,7 +59,7 @@ async function main() {
         mustChangePassword: u.mustChange,
       },
     })
-    console.log(`  ✓ User: ${u.username} (${u.role}) — pwd: ${u.password}`)
+    console.log(`  ✓ User: ${u.username} (${u.role})`)
   }
 
   // ── Sample Classes ───────────────────────────────────────────────────
@@ -104,9 +104,9 @@ async function main() {
   console.log(`  ✓ ${subjects.length} subjects created`)
 
   console.log('\n✅ Seed complete!\n')
-  console.log('Default login credentials:')
+  console.log('Initial demo credentials (existing passwords are preserved)')
   users.forEach((u) => console.log(`  ${u.username.padEnd(18)} / ${u.password}`))
-  console.log('\n⚠️  All non-admin users must change password on first login.')
+  console.log('\nUse firstlogin.demo to test the required password change.')
 }
 
 main()

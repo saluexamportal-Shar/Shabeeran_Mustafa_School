@@ -17,6 +17,9 @@ import {
   XCircle,
   DollarSign,
   CreditCard,
+  BookOpen,
+  Calendar,
+  MessageSquare,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Skeleton } from './Skeleton'
@@ -34,6 +37,11 @@ const ICON_MAP = {
   leave: UserCheck,
   dollar: DollarSign,
   card: CreditCard,
+  users: Users,
+  book: BookOpen,
+  timetable: Calendar,
+  trend: TrendingUp,
+  message: MessageSquare,
 } as const
 
 export type KpiIconName = keyof typeof ICON_MAP

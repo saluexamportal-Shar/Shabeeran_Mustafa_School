@@ -32,10 +32,10 @@ export async function POST(req: NextRequest) {
       timestamp: new Date().toISOString(),
       ...result,
     })
-  } catch (err: any) {
+  } catch (err) {
     console.error('Error in WhatsApp cron dispatch:', err)
     return NextResponse.json(
-      { error: err?.message || 'WhatsApp cron execution failed' },
+      { error: (err instanceof Error && err.message) || 'WhatsApp cron execution failed' },
       { status: 500 }
     )
   }

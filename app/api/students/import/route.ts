@@ -43,10 +43,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'No file uploaded' }, { status: 400 })
       }
 
-      const buffer = Buffer.from(await file.arrayBuffer())
       const workbook = new ExcelJS.Workbook()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await workbook.xlsx.load(buffer as any)
+      await workbook.xlsx.load(await file.arrayBuffer())
       const worksheet = workbook.worksheets[0]
 
       if (!worksheet) {

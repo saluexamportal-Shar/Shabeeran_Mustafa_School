@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { requireAuth } from '@/lib/permissions'
 import { computeClassRankings, calculateGrade, getOrdinal } from '@/lib/results'
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
       subjects = await db.subject.findMany({ orderBy: { name: 'asc' } })
     }
 
-    const studentWhere: any = {
+    const studentWhere: Prisma.StudentWhereInput = {
       classId: exam.classId,
       deletedAt: null,
       status: 'active',
@@ -245,7 +246,7 @@ export async function GET(req: NextRequest) {
         'Content-Disposition': `inline; filename="${fileName}"`,
       },
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error generating gazette PDF:', err)
     return NextResponse.json({ error: 'Failed to generate gazette PDF' }, { status: 500 })

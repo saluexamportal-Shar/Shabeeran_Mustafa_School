@@ -8,6 +8,6 @@ export default async function ResultsPage() {
     redirect('/login')
   }
 
-  return <ResultsClientView user={session.user} />
+  return <ResultsClientView role={session.user.role} />
 }
 

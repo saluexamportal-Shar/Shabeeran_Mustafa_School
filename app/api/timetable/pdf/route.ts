@@ -3,7 +3,7 @@ import { requireAuth } from '@/lib/permissions'
 import { db } from '@/lib/db'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { DEFAULT_PERIODS, DAYS_OF_WEEK } from '@/lib/timetable'
+import { DAYS_OF_WEEK } from '@/lib/timetable'
 
 export async function GET(req: NextRequest) {
   try {

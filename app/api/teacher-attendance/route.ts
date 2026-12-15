@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/permissions'
 import { db } from '@/lib/db'
 import { writeAuditLog } from '@/lib/audit'
-import type { AttendanceStatus, AttendanceMethod } from '@prisma/client'
+import type { AttendanceStatus } from '@prisma/client'
 
 // GET /api/teacher-attendance?date=YYYY-MM-DD
 export async function GET(req: NextRequest) {
@@ -115,7 +115,7 @@ export async function GET(req: NextRequest) {
       const att = attendanceMap.get(staff.id)
       const leave = leaveMap.get(staff.id)
 
-      let status = att ? att.status : leave ? ('Leave' as AttendanceStatus) : 'Unmarked'
+      const status = att ? att.status : leave ? 'Leave' : 'Unmarked'
 
       if (status === 'Present') presentCount++
       else if (status === 'Late') lateCount++

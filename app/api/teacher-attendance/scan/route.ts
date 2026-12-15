@@ -152,8 +152,8 @@ export async function POST(req: NextRequest) {
     const now = new Date()
     const utcHours = now.getUTCHours()
     const utcMinutes = now.getUTCMinutes()
-    let pktHours = (utcHours + 5) % 24
-    let pktMinutes = utcMinutes
+    const pktHours = (utcHours + 5) % 24
+    const pktMinutes = utcMinutes
 
     const currentMinutesOfDay = pktHours * 60 + pktMinutes
     const cutoffMinutesOfDay = cutoffH * 60 + cutoffM

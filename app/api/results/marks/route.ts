@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
       roster,
       isLocked: exam.isLocked,
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error fetching marks roster:', err)
     return NextResponse.json({ error: 'Failed to fetch marks roster' }, { status: 500 })
@@ -216,7 +216,7 @@ export async function POST(req: NextRequest) {
       message: `Successfully saved marks for ${savedRecords.length} students.`,
       count: savedRecords.length,
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error saving marks:', err)
     return NextResponse.json({ error: 'Failed to save marks' }, { status: 500 })

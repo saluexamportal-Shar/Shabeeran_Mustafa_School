@@ -12,5 +12,5 @@ export default async function WhatsAppPage() {
     redirect('/dashboard')
   }
 
-  return <WhatsAppClientView user={session.user} />
+  return <WhatsAppClientView />
 }

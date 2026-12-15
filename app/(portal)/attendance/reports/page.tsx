@@ -21,7 +21,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts'
-import { Card, Badge, Button } from '@/components/ui'
+import { Card, Badge } from '@/components/ui'
 
 type ClassItem = {
   id: number
@@ -114,14 +114,10 @@ export default function AttendanceReportsPage() {
       try {
         const res = await fetch('/api/classes')
         if (res.ok) {
-          const data = await res.json()
-          setClasses(data)
-          if (data.length > 0) {
-            setSelectedClassId(data[0].id)
-            if (data[0].sections?.length > 0) {
-              setSelectedSectionId(data[0].sections[0].id)
-            }
-          }
+          const { classes: classList }: { classes: ClassItem[] } = await res.json()
+          setClasses(classList)
+          setSelectedClassId(classList[0]?.id ?? '')
+          setSelectedSectionId(classList[0]?.sections[0]?.id ?? '')
         }
       } catch (err) {
         console.error(err)

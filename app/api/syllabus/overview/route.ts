@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
         overallPercent,
       },
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error fetching syllabus overview:', err)
     return NextResponse.json({ error: 'Failed to fetch syllabus overview' }, { status: 500 })

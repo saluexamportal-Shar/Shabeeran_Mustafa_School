@@ -71,23 +71,6 @@ export async function GET(req: NextRequest) {
       },
     })
 
-    // Fetch approved leaves in this month
-    const leaves = await db.leaveRequest.findMany({
-      where: {
-        status: 'Approved',
-        startDate: { lte: endDate },
-        endDate: { gte: startDate },
-        staffId: { in: staffMembers.map((s) => s.id) },
-      },
-      select: {
-        staffId: true,
-        type: true,
-        days: true,
-        startDate: true,
-        endDate: true,
-      },
-    })
-
     // Calculate working days in the month (excluding Sundays)
     let workingDays = 0
     const daysInMonth = endDate.getUTCDate()

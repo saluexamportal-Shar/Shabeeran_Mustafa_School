@@ -65,12 +65,16 @@ export function DataTable<TData>({
   showColumnVisibility = true,
   className,
 }: DataTableProps<TData>) {
+  // TanStack Table v8 updates its table instance in place on each render.
+  'use no memo'
+
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [globalFilter, setGlobalFilter] = React.useState('')
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
   const [density, setDensity] = React.useState<'normal' | 'compact'>('normal')
   const [showColMenu, setShowColMenu] = React.useState(false)
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- This component explicitly opts out of compiler memoization above.
   const table = useReactTable({
     data,
     columns,

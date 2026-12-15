@@ -175,7 +175,6 @@ export default function SubjectsPage() {
         ),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   )
 

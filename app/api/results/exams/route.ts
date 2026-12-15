@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { requireAuth, isAdminOrHeadmaster } from '@/lib/permissions'
 import { writeAuditLog } from '@/lib/audit'
@@ -11,8 +12,8 @@ export async function GET(req: NextRequest) {
     const academicYear = searchParams.get('academicYear')
     const term = searchParams.get('term')
 
-    const where: any = {}
-    if (classId) where.classId = parseInt(classId, 10)
+    const parsedClassId = classId ? parseInt(classId, 10) : undefined
+    const where: Prisma.ExamWhereInput = { classId: parsedClassId }
     if (academicYear) where.academicYear = academicYear
     if (term) where.term = term
 
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
         select: { classId: true },
       })
       const allowedClassIds = Array.from(new Set(teacherAssignments.map((a) => a.classId)))
-      if (where.classId && !allowedClassIds.includes(where.classId)) {
+      if (parsedClassId && !allowedClassIds.includes(parsedClassId)) {
         return NextResponse.json({ exams: [] })
       }
       where.classId = { in: allowedClassIds }
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
     })
 
     return NextResponse.json({ exams })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error fetching exams:', err)
     return NextResponse.json({ error: 'Failed to fetch exams' }, { status: 500 })
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
     })
 
     return NextResponse.json({ exam }, { status: 201 })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error creating exam:', err)
     return NextResponse.json({ error: 'Failed to create exam' }, { status: 500 })

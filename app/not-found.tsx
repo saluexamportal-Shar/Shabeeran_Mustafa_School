@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { FileQuestion, ArrowLeft, LayoutDashboard } from 'lucide-react'
+import { FileQuestion, LayoutDashboard } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
 
 export default function NotFound() {

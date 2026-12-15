@@ -3,29 +3,19 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   DollarSign,
-  Calendar,
   CreditCard,
-  FileText,
   Printer,
   Plus,
   RefreshCw,
   Search,
-  Filter,
-  CheckCircle2,
-  AlertTriangle,
   RotateCcw,
   Sparkles,
   X,
-  TrendingUp,
   BarChart2,
-  Users,
   ShieldCheck,
   ShieldAlert,
   Sliders,
-  Layers,
   Building2,
-  BookOpen,
-  Info,
   Check,
   Lock,
 } from 'lucide-react'
@@ -707,17 +697,6 @@ export default function FeesManagementPage() {
     const sports = parseFloat(structSportsFee) || 0
     return tuition + lab + sports
   }, [structMonthlyFee, structLabFee, structSportsFee])
-
-  // Grouped Structures by Wing
-  const groupedStructures = useMemo(() => {
-    const groups: { [key: string]: FeeStructureItem[] } = {}
-    feeStructures.forEach((fs) => {
-      const g = fs.classGroup || 'General Academic'
-      if (!groups[g]) groups[g] = []
-      groups[g].push(fs)
-    })
-    return groups
-  }, [feeStructures])
 
   const getStatusChip = (status: string) => {
     if (status === 'Paid') {

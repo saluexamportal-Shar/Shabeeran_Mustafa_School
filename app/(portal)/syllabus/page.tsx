@@ -17,6 +17,6 @@ export default async function SyllabusPage() {
     redirect('/dashboard')
   }
 
-  return <SyllabusClientView user={session.user} />
+  return <SyllabusClientView role={session.user.role} />
 }
 

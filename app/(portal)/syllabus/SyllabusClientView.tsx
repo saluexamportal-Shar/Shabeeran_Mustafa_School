@@ -1,21 +1,16 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
+import type { Role } from '@prisma/client'
 import {
   BookOpen,
   CheckCircle2,
   Clock,
   Plus,
   RefreshCw,
-  Search,
-  Sparkles,
   Layers,
-  ChevronRight,
   TrendingUp,
   BarChart3,
-  Check,
-  Circle,
-  Play,
   Trash2,
 } from 'lucide-react'
 import {
@@ -23,7 +18,6 @@ import {
   Card,
   KpiCard,
   Button,
-  Badge,
   Input,
   Select,
   ConfirmDialog,
@@ -70,9 +64,8 @@ interface ClassOption {
   subjects: { id: number; name: string }[]
 }
 
-export default function SyllabusClientView({ user }: { user: any }) {
-  const isAdminOrHeadmaster = user.role === 'admin' || user.role === 'headmaster'
-  const isTeacher = user.role === 'teacher'
+export default function SyllabusClientView({ role }: { role: Role }) {
+  const isAdminOrHeadmaster = role === 'admin' || role === 'headmaster'
 
   const [activeTab, setActiveTab] = useState<'overview' | 'topics'>(
     isAdminOrHeadmaster ? 'overview' : 'topics'
@@ -156,7 +149,7 @@ export default function SyllabusClientView({ user }: { user: any }) {
       const res = await fetch('/api/syllabus/overview')
       const data = await res.json()
       setOverviewList(data.overview || [])
-      setOverviewStats(data.stats || overviewStats)
+      if (data.stats) setOverviewStats(data.stats)
     } catch (err) {
       console.error(err)
     } finally {
@@ -182,7 +175,7 @@ export default function SyllabusClientView({ user }: { user: any }) {
       const res = await fetch(`/api/syllabus?${params.toString()}`)
       const data = await res.json()
       setTopics(data.topics || [])
-      setTopicStats(data.stats || topicStats)
+      if (data.stats) setTopicStats(data.stats)
     } catch (err) {
       console.error(err)
     } finally {
@@ -210,8 +203,8 @@ export default function SyllabusClientView({ user }: { user: any }) {
       if (!res.ok) throw new Error('Failed to update status')
       await fetchTopics()
       if (activeTab === 'overview') await fetchOverview()
-    } catch (err: any) {
-      alert(err.message || 'Error updating status')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Error updating status')
     }
   }
 
@@ -237,8 +230,8 @@ export default function SyllabusClientView({ user }: { user: any }) {
       setNewTopicName('')
       await fetchTopics()
       if (activeTab === 'overview') await fetchOverview()
-    } catch (err: any) {
-      alert(err.message || 'Error adding topic')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Error adding topic')
     } finally {
       setSubmittingTopic(false)
     }
@@ -257,8 +250,8 @@ export default function SyllabusClientView({ user }: { user: any }) {
           })
           if (!res.ok) throw new Error('Failed to delete topic')
           await fetchTopics()
-        } catch (err: any) {
-          alert(err.message || 'Error deleting topic')
+        } catch (err) {
+          alert(err instanceof Error && err.message ? err.message : 'Error deleting topic')
         }
       },
     })

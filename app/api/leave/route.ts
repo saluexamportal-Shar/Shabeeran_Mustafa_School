@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
       select: { vacationMonths: true },
     })
 
-    const { days, dates } = calculateWorkingDays(start, end, settings?.vacationMonths ?? ['June', 'July'])
+    const { days } = calculateWorkingDays(start, end, settings?.vacationMonths ?? ['June', 'July'])
 
     if (days === 0) {
       return NextResponse.json(

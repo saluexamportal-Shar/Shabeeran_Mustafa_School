@@ -2,13 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import {
-  BarChart3,
   Calendar,
   Download,
   ArrowLeft,
   AlertTriangle,
   CheckCircle2,
-  Clock,
   Users,
 } from 'lucide-react'
 import Link from 'next/link'

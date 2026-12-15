@@ -13,7 +13,7 @@ import {
   ArrowLeft,
 } from 'lucide-react'
 import { ImportRowPreview } from '@/app/api/students/import/route'
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui'
+import { Button, Card } from '@/components/ui'
 
 export default function StudentImportWizard() {
   const [file, setFile] = useState<File | null>(null)

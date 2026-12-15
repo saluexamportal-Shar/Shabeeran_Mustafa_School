@@ -4,9 +4,9 @@
  */
 
 export interface WhatsAppSendOptions {
-  to: string
+  to: string | null
   templateKey: string
-  payload: Record<string, any>
+  payload: Record<string, unknown>
   renderedText: string
 }
 
@@ -74,6 +74,10 @@ export class MetaCloudApiProvider implements IWhatsAppProvider {
       }
     }
 
+    if (options.to === null) {
+      return { success: false, error: 'Missing WhatsApp recipient number', provider: this.name }
+    }
+
     try {
       // Clean recipient phone number (remove + or dashes, prepend country code if missing)
       let cleanedNumber = options.to.replace(/[^\d]/g, '')
@@ -116,10 +120,10 @@ export class MetaCloudApiProvider implements IWhatsAppProvider {
         externalId: messageId,
         provider: this.name,
       }
-    } catch (err: any) {
+    } catch (err) {
       return {
         success: false,
-        error: err?.message || 'Network error sending WhatsApp via Meta API',
+        error: (err instanceof Error && err.message) || 'Network error sending WhatsApp via Meta API',
         provider: this.name,
       }
     }

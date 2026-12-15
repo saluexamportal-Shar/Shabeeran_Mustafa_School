@@ -52,7 +52,7 @@ export async function POST(
       message: shouldLock ? 'Exam has been successfully locked.' : 'Exam has been unlocked.',
       exam: updatedExam,
     })
-  } catch (err: any) {
+  } catch (err) {
     if (err instanceof Response) return err
     console.error('Error locking/unlocking exam:', err)
     return NextResponse.json({ error: 'Failed to update exam lock status' }, { status: 500 })
