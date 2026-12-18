@@ -35,6 +35,8 @@ yarn-error.log*
 !.env.example
 /DATABASE_URL_POSTGRES.txt
 /cookies.txt
+/.private-uploads/
+/public/uploads/
 
 # vercel
 .vercel

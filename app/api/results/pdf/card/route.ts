@@ -1,3 +1,4 @@
+import { SCHOOL_ADDRESS, SCHOOL_NAME } from '@/lib/school'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireAuth } from '@/lib/permissions'
@@ -149,8 +150,8 @@ export async function GET(req: NextRequest) {
       format: 'a4',
     })
 
-    const schoolName = schoolSettings?.name || 'SHABEERAN MUSTAFA SCHOOL BHUDAL ABAD'
-    const schoolAddress = schoolSettings?.address || 'Bhudal Abad, Sindh, Pakistan'
+    const schoolName = schoolSettings?.name || SCHOOL_NAME
+    const schoolAddress = schoolSettings?.address || SCHOOL_ADDRESS
 
     // Header styling
     doc.setFont('helvetica', 'bold')

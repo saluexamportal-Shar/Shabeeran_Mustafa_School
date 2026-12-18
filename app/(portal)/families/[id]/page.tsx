@@ -1,5 +1,6 @@
 'use client'
 
+import { privatePhotoUrl } from '@/lib/photo-url'
 import React, { useState, useEffect, use } from 'react'
 import Link from 'next/link'
 import {
@@ -255,7 +256,7 @@ export default function FamilyDetailPage({
                   {child.photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={child.photoUrl}
+                      src={privatePhotoUrl(child.photoUrl)}
                       alt={child.name}
                       className="w-12 h-12 rounded-full object-cover border border-border"
                     />

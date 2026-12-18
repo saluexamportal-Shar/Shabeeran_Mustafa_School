@@ -1,3 +1,4 @@
+import { SCHOOL_ABBREVIATION } from '@/lib/school'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, canManageStudents } from '@/lib/permissions'
 import { db } from '@/lib/db'
@@ -57,6 +58,13 @@ export async function POST(req: NextRequest) {
         headers[colNumber] = String(cell.value || '').trim()
       })
 
+      if (headers.some(header => /^gr\s*#$/i.test(header))) {
+        return NextResponse.json(
+          { error: 'Open General Register and choose Import Excel for a GR# workbook.' },
+          { status: 400 }
+        )
+      }
+
       // Normalize headers mapping
       const findCol = (keywords: string[]) => {
         for (let i = 1; i < headers.length; i++) {
@@ -102,7 +110,7 @@ export async function POST(req: NextRequest) {
           rollNumber: getVal(colRoll),
           parentName: getVal(colParent) || getVal(colFather),
           whatsAppNumber: getVal(colWhatsApp),
-          address: getVal(colAddress) || 'Bhudal Abad',
+          address: getVal(colAddress) || 'Thari Mirwah',
         })
       })
     } else {
@@ -218,7 +226,7 @@ export async function POST(req: NextRequest) {
         rollNumber: r.rollNumber,
         parentName: r.parentName,
         whatsAppNumber: r.whatsAppNumber,
-        address: r.address || 'Bhudal Abad',
+        address: r.address || 'Thari Mirwah',
         isValid: errors.length === 0,
         errors,
         isDuplicateInFile,
@@ -290,7 +298,7 @@ export async function POST(req: NextRequest) {
       }
 
       currentStudentCount++
-      const studentCode = `SMS-${year}-${String(currentStudentCount).padStart(5, '0')}`
+      const studentCode = `${SCHOOL_ABBREVIATION}-${year}-${String(currentStudentCount).padStart(5, '0')}`
       const qrToken = uuidv4()
 
       await db.student.create({

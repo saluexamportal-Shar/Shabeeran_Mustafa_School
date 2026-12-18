@@ -1,5 +1,6 @@
 'use client'
 
+import { privatePhotoUrl } from '@/lib/photo-url'
 import { useState, useEffect, useCallback } from 'react'
 import {
   ClipboardList,
@@ -451,7 +452,8 @@ export default function TeacherAttendanceRegisterPage() {
                           <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center font-bold text-secondary overflow-hidden shrink-0 border border-border">
                             {row.staff.photoUrl ? (
                               <Image
-                                src={row.staff.photoUrl}
+                                src={privatePhotoUrl(row.staff.photoUrl)}
+                                unoptimized
                                 alt={row.staff.name}
                                 width={36}
                                 height={36}

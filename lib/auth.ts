@@ -1,15 +1,62 @@
 import NextAuth from 'next-auth'
+import { createHash } from 'node:crypto'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { db } from '@/lib/db'
 import { writeLoginLog } from '@/lib/audit'
 import bcrypt from 'bcryptjs'
 import { authConfig } from '@/auth.config'
+import { isStaffRole } from './staff-roles'
 
 const MAX_FAILED_ATTEMPTS = 5
 const LOCK_DURATION_MS = 15 * 60 * 1000 // 15 minutes
 
+// Keep a password version only inside the encrypted JWT. Resets invalidate prior sessions.
+function staffKey(passwordHash: string) {
+  return createHash('sha256').update(passwordHash).digest('base64url')
+}
+
+const staffAccount = {
+  id: true,
+  username: true,
+  role: true,
+  passwordHash: true,
+  mustChangePassword: true,
+  isLocked: true,
+  lockedUntil: true,
+  deletedAt: true,
+  staffId: true,
+  staff: { select: { status: true, deletedAt: true } },
+} as const
+
+function eligibleStaff(user: {
+  role: string
+  deletedAt: Date | null
+  staff: { status: string; deletedAt: Date | null } | null
+}) {
+  return isStaffRole(user.role) && !user.deletedAt &&
+    (!user.staff || (user.staff.status === 'active' && !user.staff.deletedAt))
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt(params) {
+      const token = authConfig.callbacks.jwt(params)
+      if (!token || params.user) return token
+
+      // Server requests must also reflect changes made after sign-in.
+      const id = Number(token.id)
+      if (!Number.isSafeInteger(id) || id < 1) return null
+      const current = await db.user.findUnique({ where: { id }, select: staffAccount })
+      if (!current || !eligibleStaff(current) || current.isLocked ||
+          current.role !== token.role || current.staffId !== token.staffId ||
+          current.mustChangePassword !== token.mustChangePassword ||
+          staffKey(current.passwordHash) !== token.staffKey) return null
+      token.username = current.username
+      return token
+    },
+  },
   providers: [
     CredentialsProvider({
       name: 'Credentials',
@@ -18,72 +65,61 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
-        const username = (credentials?.username as string | undefined)?.trim()
-        const password = credentials?.password as string | undefined
+        const username = typeof credentials?.username === 'string' ? credentials.username.trim() : ''
+        const password = credentials?.password
 
-        if (!username || !password) return null
+        if (!username || username.length > 60 || typeof password !== 'string' || !password) return null
 
         const user = await db.user.findUnique({
           where: { username },
-          select: {
-            id: true,
-            username: true,
-            passwordHash: true,
-            role: true,
-            mustChangePassword: true,
-            isLocked: true,
-            lockedUntil: true,
-            failedLoginCount: true,
-            staffId: true,
-            studentId: true,
-            familyId: true,
-            deletedAt: true,
-          },
+          select: { ...staffAccount, failedLoginCount: true },
         })
 
-        // User not found — log and return null (same timing as wrong password)
-        if (!user || user.deletedAt) {
-          await writeLoginLog({ username, success: false, failReason: 'User not found' })
+        if (!user || !eligibleStaff(user)) {
+          await writeLoginLog({ username, success: false, failReason: 'No active staff account' })
           return null
         }
 
-        // Account locked
-        if (user.isLocked) {
-          const now = new Date()
-          if (user.lockedUntil && now < user.lockedUntil) {
-            await writeLoginLog({ userId: user.id, username, success: false, failReason: 'Account locked' })
-            throw new Error('ACCOUNT_LOCKED')
-          }
-          // Lock expired — reset
-          await db.user.update({
-            where: { id: user.id },
-            data: { isLocked: false, failedLoginCount: 0, lockedUntil: null },
-          })
+        if (user.isLocked && (!user.lockedUntil || new Date() < user.lockedUntil)) {
+          await writeLoginLog({ userId: user.id, username, success: false, failReason: 'Account locked' })
+          return null
         }
 
         const isValid = await bcrypt.compare(password, user.passwordHash)
+        const unchanged = {
+          id: user.id,
+          isLocked: user.isLocked,
+          lockedUntil: user.lockedUntil,
+          passwordHash: user.passwordHash,
+          role: user.role,
+          deletedAt: null,
+        }
 
         if (!isValid) {
-          const newCount = user.failedLoginCount + 1
-          const shouldLock = newCount >= MAX_FAILED_ATTEMPTS
-          await db.user.update({
-            where: { id: user.id },
-            data: {
-              failedLoginCount: newCount,
-              isLocked: shouldLock,
-              lockedUntil: shouldLock ? new Date(Date.now() + LOCK_DURATION_MS) : null,
-            },
+          await db.$transaction(async tx => {
+            const result = await tx.user.updateMany({
+              where: unchanged,
+              data: {
+                failedLoginCount: user.isLocked ? 1 : { increment: 1 },
+                isLocked: false,
+                lockedUntil: null,
+              },
+            })
+            if (!result.count) return
+            await tx.user.updateMany({
+              where: { id: user.id, failedLoginCount: { gte: MAX_FAILED_ATTEMPTS } },
+              data: { isLocked: true, lockedUntil: new Date(Date.now() + LOCK_DURATION_MS) },
+            })
           })
           await writeLoginLog({ userId: user.id, username, success: false, failReason: 'Wrong password' })
-          if (shouldLock) throw new Error('ACCOUNT_LOCKED')
           return null
         }
 
-        // Success — reset failed count
-        await db.user.update({
-          where: { id: user.id },
+        const result = await db.user.updateMany({
+          where: unchanged,
           data: { failedLoginCount: 0, isLocked: false, lockedUntil: null },
         })
+        if (!result.count) return null
 
         await writeLoginLog({ userId: user.id, username, success: true })
 
@@ -93,8 +129,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: user.role,
           mustChangePassword: user.mustChangePassword,
           staffId: user.staffId,
-          studentId: user.studentId,
-          familyId: user.familyId,
+          studentId: null,
+          familyId: null,
+          staffKey: staffKey(user.passwordHash),
         }
       },
     }),

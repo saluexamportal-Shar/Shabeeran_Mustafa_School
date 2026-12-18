@@ -1,5 +1,6 @@
 'use client'
 
+import { SCHOOL_SHORT_NAME } from '@/lib/school'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -9,7 +10,9 @@ import {
   DollarSign,
   QrCode,
   CalendarCheck,
+  ScanLine,
   ClipboardList,
+  BookOpenText,
   BookOpen,
   Calendar,
   MessageSquare,
@@ -20,7 +23,7 @@ import {
   ChevronRight,
   Layers,
 } from 'lucide-react'
-import type { Role } from '@prisma/client'
+import { STAFF_ROLES, type StaffRole } from '@/lib/staff-roles'
 import { useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
@@ -30,8 +33,8 @@ type NavItem = {
   label: string
   href?: string
   icon: React.ComponentType<{ className?: string }>
-  roles: Role[]
-  children?: { label: string; href: string; badge?: string }[]
+  roles: readonly StaffRole[]
+  children?: { label: string; href: string; badge?: string; roles?: readonly StaffRole[] }[]
   badge?: string
 }
 
@@ -48,7 +51,7 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Dashboard',
         href: '/dashboard',
         icon: LayoutDashboard,
-        roles: ['admin', 'headmaster', 'accountant', 'teacher', 'parent', 'student', 'attendanceMarker'],
+        roles: STAFF_ROLES,
       },
       {
         label: 'Users',
@@ -79,6 +82,12 @@ const NAV_GROUPS: NavGroup[] = [
         roles: ['teacher'],
       },
       {
+        label: 'General Register',
+        href: '/general-register',
+        icon: BookOpenText,
+        roles: ['admin', 'headmaster'],
+      },
+      {
         label: 'Students Registry',
         href: '/students',
         icon: GraduationCap,
@@ -88,7 +97,7 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Families & Sibling',
         href: '/families',
         icon: Users,
-        roles: ['admin', 'headmaster', 'parent'],
+        roles: ['admin', 'headmaster'],
       },
       {
         label: 'QR Tokens & ID Cards',
@@ -105,12 +114,18 @@ const NAV_GROUPS: NavGroup[] = [
       {
         label: 'Student Attendance',
         icon: CalendarCheck,
-        roles: ['admin', 'headmaster', 'teacher', 'parent', 'student', 'attendanceMarker'],
+        roles: ['admin', 'headmaster', 'teacher', 'attendanceMarker'],
         children: [
           { label: 'Daily Register & Mark', href: '/attendance' },
           { label: 'Live QR Scanner', href: '/attendance/scanner', badge: 'Live' },
-          { label: 'Reports & Analytics', href: '/attendance/reports' },
+          { label: 'Reports & Analytics', href: '/attendance/reports', roles: ['admin', 'headmaster', 'teacher'] },
         ],
+      },
+      {
+        label: 'Exam Attendance',
+        href: '/exam-attendance',
+        icon: ScanLine,
+        roles: ['admin', 'headmaster', 'teacher', 'attendanceMarker'],
       },
       {
         label: 'Teacher Attendance',
@@ -131,7 +146,7 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Timetable',
         href: '/timetable',
         icon: Calendar,
-        roles: ['admin', 'headmaster', 'teacher', 'parent', 'student'],
+        roles: ['admin', 'headmaster', 'teacher'],
       },
       {
         label: 'Staff Leave',
@@ -143,7 +158,7 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Fees & Invoicing',
         href: '/fees',
         icon: DollarSign,
-        roles: ['admin', 'headmaster', 'accountant', 'parent', 'student'],
+        roles: ['admin', 'headmaster', 'accountant'],
       },
       {
         label: 'WhatsApp Gateway',
@@ -155,7 +170,7 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Exams & Marks',
         href: '/results',
         icon: BarChart3,
-        roles: ['admin', 'headmaster', 'teacher', 'parent', 'student'],
+        roles: ['admin', 'headmaster', 'teacher'],
       },
       {
         label: 'School Settings',
@@ -169,14 +184,16 @@ const NAV_GROUPS: NavGroup[] = [
 
 interface SidebarProps {
   open: boolean
-  role: Role
+  mobileOpen: boolean
+  onNavigate: () => void
+  role: StaffRole
   user?: {
     username: string
-    role: Role
+    role: StaffRole
   }
 }
 
-export function Sidebar({ open, role, user }: SidebarProps) {
+export function Sidebar({ open, mobileOpen, onNavigate, role, user }: SidebarProps) {
   const pathname = usePathname()
   const [expanded, setExpanded] = useState<string[]>([
     'Academic Structure',
@@ -192,7 +209,8 @@ export function Sidebar({ open, role, user }: SidebarProps) {
     <aside
       className={cn(
         'fixed inset-y-0 left-0 z-30 w-64 bg-sidebar text-sidebar-foreground flex flex-col border-r border-sidebar-border transition-transform duration-200 select-none',
-        open ? 'translate-x-0' : '-translate-x-full'
+        mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full',
+        open ? 'lg:visible lg:translate-x-0' : 'lg:invisible lg:-translate-x-full'
       )}
     >
       {/* School Branding Header */}
@@ -202,8 +220,8 @@ export function Sidebar({ open, role, user }: SidebarProps) {
             <GraduationCap className="w-5 h-5 text-indigo-400" />
           </div>
           <div className="leading-tight">
-            <p className="text-white font-heading font-bold text-sm tracking-tight">SMS Bhudal Abad</p>
-            <p className="text-sidebar-muted text-xs">School Portal</p>
+            <p className="text-white font-heading font-bold text-sm tracking-tight">{SCHOOL_SHORT_NAME}</p>
+            <p className="text-sidebar-muted text-xs">Staff Portal</p>
           </div>
         </div>
       </div>
@@ -223,11 +241,12 @@ export function Sidebar({ open, role, user }: SidebarProps) {
               {visibleItems.map((item) => {
                 const Icon = item.icon
                 const isExpanded = expanded.includes(item.label)
+                const children = item.children?.filter(child => !child.roles || child.roles.includes(role))
                 const isActive = item.href
                   ? pathname === item.href || pathname.startsWith(item.href + '/')
-                  : item.children?.some((c) => pathname.startsWith(c.href))
+                  : children?.some((c) => pathname.startsWith(c.href))
 
-                if (item.children) {
+                if (children) {
                   return (
                     <div key={item.label}>
                       <button
@@ -255,13 +274,14 @@ export function Sidebar({ open, role, user }: SidebarProps) {
 
                       {isExpanded && (
                         <div className="ml-5 mt-1 space-y-0.5 border-l border-sidebar-border pl-2.5">
-                          {item.children.map((child) => {
+                          {children.map((child) => {
                             const childActive =
                               pathname === child.href || pathname.startsWith(child.href + '/')
                             return (
                               <Link
                                 key={child.href}
                                 href={child.href}
+                                onNavigate={onNavigate}
                                 className={cn(
                                   'flex items-center justify-between px-2.5 py-1.5 rounded-[6px] text-xs transition-colors',
                                   childActive
@@ -288,6 +308,7 @@ export function Sidebar({ open, role, user }: SidebarProps) {
                   <Link
                     key={item.href}
                     href={item.href!}
+                    onNavigate={onNavigate}
                     className={cn(
                       'flex items-center justify-between px-3 py-2 rounded-[8px] text-sm transition-all duration-150',
                       isActive

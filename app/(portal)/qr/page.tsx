@@ -1,5 +1,7 @@
 'use client'
 
+import { SCHOOL_ADDRESS, SCHOOL_NAME, SCHOOL_SHORT_NAME } from '@/lib/school'
+import { privatePhotoUrl } from '@/lib/photo-url'
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   QrCode,
@@ -341,9 +343,9 @@ export default function QrCardsPage() {
                   {/* Top Header */}
                   <div className="bg-slate-900 text-white px-4 py-3 text-center">
                     <div className="font-heading text-xs font-bold tracking-wider uppercase">
-                      Shabeeran Mustafa School
+                      {SCHOOL_NAME}
                     </div>
-                    <div className="text-xs text-slate-300 mt-0.5">Bhudal Abad, Sindh, Pakistan</div>
+                    <div className="text-xs text-slate-300 mt-0.5">{SCHOOL_ADDRESS}</div>
                   </div>
 
                   {/* Body Content */}
@@ -352,7 +354,7 @@ export default function QrCardsPage() {
                       {student.photoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={student.photoUrl}
+                          src={privatePhotoUrl(student.photoUrl)}
                           alt={student.name}
                           className="w-18 h-18 rounded-full object-cover border-2 border-primary/20 shadow-xs"
                         />
@@ -515,7 +517,7 @@ export default function QrCardsPage() {
                 <div className="bg-card rounded-card border border-border shadow-card overflow-hidden h-full flex flex-col justify-between">
                   <div className="bg-teal-900 text-white px-4 py-3 text-center">
                     <div className="font-heading text-xs font-bold tracking-wider uppercase">
-                      Shabeeran Mustafa School
+                      {SCHOOL_NAME}
                     </div>
                     <div className="text-xs text-teal-200 mt-0.5">Faculty & Staff Official Card</div>
                   </div>
@@ -525,7 +527,7 @@ export default function QrCardsPage() {
                       {staff.photoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={staff.photoUrl}
+                          src={privatePhotoUrl(staff.photoUrl)}
                           alt={staff.name}
                           className="w-18 h-18 rounded-full object-cover border-2 border-teal-200 shadow-xs"
                         />
@@ -596,7 +598,7 @@ export default function QrCardsPage() {
                   </div>
 
                   <div className="px-4 py-2 bg-muted/20 border-t border-border text-xs text-secondary text-center">
-                    SMS Official Institutional Credential
+                    {SCHOOL_SHORT_NAME} · Staff credential
                   </div>
                 </div>
               )

@@ -1,5 +1,6 @@
 'use client'
 
+import { SCHOOL_NAME } from '@/lib/school'
 import { useState, useEffect, useCallback } from 'react'
 import {
   BarChart3,
@@ -503,7 +504,7 @@ export default function AttendanceReportsPage() {
                     {earlyWarnings.map((s) => {
                       const cleanPhone = s.whatsAppNumber ? s.whatsAppNumber.replace(/[^0-9]/g, '') : ''
                       const messageText = encodeURIComponent(
-                        `Assalam-o-Alaikum Respected ${s.parentName}, your child ${s.name} (Roll #${s.rollNumber}, ${s.className}-${s.sectionName}) currently has low attendance (${s.percentage}%). Please contact Shabeeran Mustafa School management immediately.`
+                        `Assalam-o-Alaikum Respected ${s.parentName}, your child ${s.name} (Roll #${s.rollNumber}, ${s.className}-${s.sectionName}) currently has low attendance (${s.percentage}%). Please contact ${SCHOOL_NAME} management immediately.`
                       )
                       const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${messageText}` : null
 
@@ -586,7 +587,7 @@ export default function AttendanceReportsPage() {
                     {habitualList.map((s) => {
                       const cleanPhone = s.whatsAppNumber ? s.whatsAppNumber.replace(/[^0-9]/g, '') : ''
                       const messageText = encodeURIComponent(
-                        `URGENT: Assalam-o-Alaikum Respected ${s.parentName}, your child ${s.name} has been absent for ${s.maxConsecutiveAbsent} consecutive days at Shabeeran Mustafa School. Please contact the Headmaster immediately.`
+                        `URGENT: Assalam-o-Alaikum Respected ${s.parentName}, your child ${s.name} has been absent for ${s.maxConsecutiveAbsent} consecutive days at ${SCHOOL_NAME}. Please contact the Headmaster immediately.`
                       )
                       const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${messageText}` : null
 

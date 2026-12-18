@@ -3,6 +3,8 @@
  * Supports bilingual (English and Urdu Nastaliq) templates.
  */
 
+import { SCHOOL_NAME, SCHOOL_NAME_UR } from '../school'
+
 export type TemplateLanguage = 'EN' | 'UR'
 
 export interface TemplateDefinition {
@@ -24,8 +26,8 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateDefinition> = {
     description: 'Consolidated fee balance notification for families (combines all siblings)',
     category: 'FEES',
     templates: {
-      EN: `Dear {parentName}, this is a reminder from Shabeeran Mustafa School that your fee for the month of {monthName} {academicYear} totaling PKR {amount} for {childrenNames} is pending. Please deposit before {dueDate}. Thank you.`,
-      UR: `محترم {parentName}، شبیران مصطفیٰ اسکول کی طرف سے مطلع کیا جاتا ہے کہ تعلیمی سال {academicYear} کے ماہ {monthName} کی فیس مبلغ {amount} روپے برائے ({childrenNames}) تاحال واجب الادا ہے۔ برائے مہربانی {dueDate} سے قبل ادا فرمائیں۔ شکریہ۔`,
+      EN: `Dear {parentName}, this is a reminder from ${SCHOOL_NAME} that your fee for the month of {monthName} {academicYear} totaling PKR {amount} for {childrenNames} is pending. Please deposit before {dueDate}. Thank you.`,
+      UR: `محترم {parentName}، ${SCHOOL_NAME_UR} کی طرف سے مطلع کیا جاتا ہے کہ تعلیمی سال {academicYear} کے ماہ {monthName} کی فیس مبلغ {amount} روپے برائے ({childrenNames}) تاحال واجب الادا ہے۔ برائے مہربانی {dueDate} سے قبل ادا فرمائیں۔ شکریہ۔`,
     },
     defaultVariables: {
       parentName: 'Parent',
@@ -42,8 +44,8 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateDefinition> = {
     description: 'Instant notification when a student is marked absent in daily register',
     category: 'ATTENDANCE',
     templates: {
-      EN: `Dear {parentName}, your child {studentName} (Roll: {rollNumber}, Class: {className}) was marked ABSENT today ({date}) at Shabeeran Mustafa School. Please contact the office if this is an error.`,
-      UR: `محترم {parentName}، آپ کا بچہ {studentName} (رول نمبر: {rollNumber}، جماعت: {className}) آج بتاریخ {date} شبیران مصطفیٰ اسکول سے غیر حاضر رہا ہے۔ اگر کوئی عذر ہو تو دفتر سے رابطہ فرمائیں۔`,
+      EN: `Dear {parentName}, your child {studentName} (Roll: {rollNumber}, Class: {className}) was marked ABSENT today ({date}) at ${SCHOOL_NAME}. Please contact the office if this is an error.`,
+      UR: `محترم {parentName}، آپ کا بچہ {studentName} (رول نمبر: {rollNumber}، جماعت: {className}) آج بتاریخ {date} ${SCHOOL_NAME_UR} سے غیر حاضر رہا ہے۔ اگر کوئی عذر ہو تو دفتر سے رابطہ فرمائیں۔`,
     },
     defaultVariables: {
       parentName: 'Parent',
@@ -59,8 +61,8 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateDefinition> = {
     description: 'Notification sent to teacher when assigned as substitute for an absent colleague',
     category: 'STAFF',
     templates: {
-      EN: `Dear {teacherName}, you have been assigned as a substitute teacher for Period {period} ({className}-{sectionName}, Subject: {subjectName}) on {date} at Shabeeran Mustafa School.`,
-      UR: `محترم {teacherName}، آپ کو بتاریخ {date} پیریڈ {period} ({className}-{sectionName}، مضمون: {subjectName}) کے لیے شبیران مصطفیٰ اسکول میں بطور متبادل استاد مقرر کیا گیا ہے۔`,
+      EN: `Dear {teacherName}, you have been assigned as a substitute teacher for Period {period} ({className}-{sectionName}, Subject: {subjectName}) on {date} at ${SCHOOL_NAME}.`,
+      UR: `محترم {teacherName}، آپ کو بتاریخ {date} پیریڈ {period} ({className}-{sectionName}، مضمون: {subjectName}) کے لیے ${SCHOOL_NAME_UR} میں بطور متبادل استاد مقرر کیا گیا ہے۔`,
     },
     defaultVariables: {
       teacherName: 'Teacher',
@@ -77,8 +79,8 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateDefinition> = {
     description: 'Custom message broadcast to family',
     category: 'GENERAL',
     templates: {
-      EN: `Dear {parentName}, announcement from Shabeeran Mustafa School: {message}`,
-      UR: `محترم {parentName}، شبیران مصطفیٰ اسکول کی طرف سے ضروری اطلاع: {message}`,
+      EN: `Dear {parentName}, announcement from ${SCHOOL_NAME}: {message}`,
+      UR: `محترم {parentName}، ${SCHOOL_NAME_UR} کی طرف سے ضروری اطلاع: {message}`,
     },
     defaultVariables: {
       parentName: 'Parent',

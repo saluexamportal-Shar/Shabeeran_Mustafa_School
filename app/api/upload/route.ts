@@ -1,65 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAuth } from '@/lib/permissions'
-import { uploadObject } from '@/lib/storage'
-import fs from 'fs'
-import path from 'path'
+import { requireRole } from '@/lib/permissions'
+import { MAX_PHOTO_SIZE, photoType, savePhoto } from '@/lib/storage'
+import { privatePhotoUrl } from '@/lib/photo-url'
 import { v4 as uuidv4 } from 'uuid'
 
 export async function POST(req: NextRequest) {
   try {
-    await requireAuth()
+    await requireRole('admin', 'headmaster')
 
     const formData = await req.formData()
-    const file = formData.get('file') as File | null
+    const file = formData.get('file')
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
     }
 
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
-    if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json(
-        { error: 'Only JPG, PNG, and WebP images are allowed' },
-        { status: 400 }
-      )
-    }
-
-    // 2MB size limit
-    if (file.size > 2 * 1024 * 1024) {
+    if (file.size > MAX_PHOTO_SIZE) {
       return NextResponse.json(
         { error: 'File size must be under 2MB' },
         { status: 400 }
       )
     }
 
-    const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
-    const ext = file.name.split('.').pop() || 'jpg'
-    const fileName = `${uuidv4()}.${ext}`
-    const key = `students/${fileName}`
-
-    // If AWS credentials exist, upload to Neon Object Storage
-    if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
-      try {
-        await uploadObject(key, buffer, file.type)
-        const s3Url = `${process.env.AWS_ENDPOINT_URL_S3 || 'https://s3.us-east-1.amazonaws.com'}/${process.env.NEON_BUCKET_NAME || 'assets'}/${key}`
-        return NextResponse.json({ url: s3Url, key })
-      } catch (s3Err) {
-        console.warn('Neon S3 upload failed, falling back to local storage:', s3Err)
-      }
+    const buffer = Buffer.from(await file.arrayBuffer())
+    const type = photoType(buffer)
+    if (!type || type !== (file.type === 'image/jpg' ? 'image/jpeg' : file.type)) {
+      return NextResponse.json(
+        { error: 'Only JPG, PNG, and WebP images are allowed' },
+        { status: 400 }
+      )
     }
 
-    // Local fallback: write to public/uploads
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads')
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true })
-    }
-
-    const filePath = path.join(uploadDir, fileName)
-    fs.writeFileSync(filePath, buffer)
-
-    const localUrl = `/uploads/${fileName}`
-    return NextResponse.json({ url: localUrl, key })
+    const fileName = `${uuidv4()}.${type === 'image/jpeg' ? 'jpg' : type.split('/')[1]}`
+    await savePhoto(fileName, buffer, type)
+    return NextResponse.json({ url: privatePhotoUrl(fileName), key: `students/${fileName}` })
   } catch (e) {
     if (e instanceof Response) return e
     console.error('Upload error:', e)

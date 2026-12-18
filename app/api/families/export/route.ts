@@ -1,3 +1,4 @@
+import { SCHOOL_NAME } from '@/lib/school'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, canViewAllStudents } from '@/lib/permissions'
 import { db } from '@/lib/db'
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest) {
     })
 
     const workbook = new ExcelJS.Workbook()
-    workbook.creator = 'Shabeeran Mustafa School'
+    workbook.creator = SCHOOL_NAME
     workbook.created = new Date()
 
     const worksheet = workbook.addWorksheet('Families List')

@@ -13,7 +13,7 @@ import {
   User as UserIcon,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import type { Role } from '@prisma/client'
+import { isStaffRole, STAFF_ROLES, type StaffRole } from '@/lib/staff-roles'
 import { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '@/components/shared/DataTable'
 import {
@@ -30,14 +30,12 @@ type User = {
   id: number
   username: string
   email: string | null
-  role: Role
+  role: StaffRole
   mustChangePassword: boolean
   isLocked: boolean
   createdAt: string
   staff: { name: string } | null
 }
-
-const ROLES: Role[] = ['admin', 'headmaster', 'accountant', 'teacher', 'parent', 'student', 'attendanceMarker']
 
 export default function UsersPage() {
   const [users, setUsers] = React.useState<User[]>([])
@@ -48,7 +46,7 @@ export default function UsersPage() {
 
   // Create form state
   const [newUsername, setNewUsername] = React.useState('')
-  const [newRole, setNewRole] = React.useState<Role>('teacher')
+  const [newRole, setNewRole] = React.useState<StaffRole>('teacher')
   const [newPassword, setNewPassword] = React.useState('')
   const [creating, setCreating] = React.useState(false)
 
@@ -81,6 +79,16 @@ export default function UsersPage() {
     loadUsers()
   }, [loadUsers])
 
+  const closeCreate = () => {
+    setShowCreate(false)
+    setNewPassword('')
+  }
+
+  const closeReset = () => {
+    setResetTargetUser(null)
+    setResetPasswordVal('')
+  }
+
   const createUser = async (e: React.FormEvent) => {
     e.preventDefault()
     setCreating(true)
@@ -92,14 +100,13 @@ export default function UsersPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        toast.error(data.error ?? 'Failed to create user')
+        toast.error(typeof data.error === 'string' ? data.error : data.error?.temporaryPassword?.[0] ?? 'Check the username and temporary password.')
         return
       }
       toast.success(`User "${newUsername}" created`)
-      setShowCreate(false)
+      closeCreate()
       setNewUsername('')
       setNewRole('teacher')
-      setNewPassword('')
       loadUsers()
     } catch {
       toast.error('Error creating user')
@@ -117,7 +124,7 @@ export default function UsersPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        toast.error(data.error ?? 'Action failed')
+        toast.error(typeof data.error === 'string' ? data.error : data.error?.newPassword?.[0] ?? 'Action failed')
         return
       }
       toast.success(
@@ -152,8 +159,7 @@ export default function UsersPage() {
     setResetting(true)
     await action(resetTargetUser.id, 'reset-password', { newPassword: resetPasswordVal })
     setResetting(false)
-    setResetTargetUser(null)
-    setResetPasswordVal('')
+    closeReset()
   }
 
   const columns: ColumnDef<User>[] = [
@@ -258,7 +264,7 @@ export default function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="User Management"
-        description={`${total} registered institutional account${total !== 1 ? 's' : ''}`}
+        description={`${total} staff account${total !== 1 ? 's' : ''}`}
         icon={ShieldCheck}
         actions={
           <Button onClick={() => setShowCreate(true)}>
@@ -285,7 +291,7 @@ export default function UsersPage() {
               className="h-10 text-xs"
             >
               <option value="">All Roles</option>
-              {ROLES.map((r) => (
+              {STAFF_ROLES.map((r) => (
                 <option key={r} value={r}>
                   {r.charAt(0).toUpperCase() + r.slice(1)}
                 </option>
@@ -302,7 +308,7 @@ export default function UsersPage() {
             <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-border">
               <h2 className="font-heading text-lg font-bold text-foreground">Create New User</h2>
               <button
-                onClick={() => setShowCreate(false)}
+                onClick={closeCreate}
                 className="p-1 rounded text-secondary hover:text-foreground hover:bg-muted/30 transition-colors"
                 aria-label="Close"
               >
@@ -316,6 +322,8 @@ export default function UsersPage() {
                 <Input
                   id="create-username"
                   required
+                  minLength={3}
+                  maxLength={60}
                   leadingIcon={UserIcon}
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
@@ -328,9 +336,11 @@ export default function UsersPage() {
                 <Select
                   id="create-role"
                   value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as Role)}
+                  onChange={(e) => {
+                    if (isStaffRole(e.target.value)) setNewRole(e.target.value)
+                  }}
                 >
-                  {ROLES.map((r) => (
+                  {STAFF_ROLES.map((r) => (
                     <option key={r} value={r}>
                       {r.charAt(0).toUpperCase() + r.slice(1)}
                     </option>
@@ -344,7 +354,8 @@ export default function UsersPage() {
                   id="create-password"
                   required
                   minLength={8}
-                  type="text"
+                  type="password"
+                  autoComplete="new-password"
                   leadingIcon={KeyRound}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -359,7 +370,7 @@ export default function UsersPage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => setShowCreate(false)}
+                  onClick={closeCreate}
                 >
                   Cancel
                 </Button>
@@ -387,7 +398,7 @@ export default function UsersPage() {
                 </p>
               </div>
               <button
-                onClick={() => setResetTargetUser(null)}
+                onClick={closeReset}
                 className="p-1 rounded text-secondary hover:text-foreground hover:bg-muted/30 transition-colors"
                 aria-label="Close"
               >
@@ -402,7 +413,8 @@ export default function UsersPage() {
                   id="reset-new-password"
                   required
                   minLength={8}
-                  type="text"
+                  type="password"
+                  autoComplete="new-password"
                   leadingIcon={KeyRound}
                   value={resetPasswordVal}
                   onChange={(e) => setResetPasswordVal(e.target.value)}
@@ -417,7 +429,7 @@ export default function UsersPage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => setResetTargetUser(null)}
+                  onClick={closeReset}
                 >
                   Cancel
                 </Button>

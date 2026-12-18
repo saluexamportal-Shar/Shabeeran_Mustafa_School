@@ -1,3 +1,4 @@
+import { SCHOOL_NAME } from '@/lib/school'
 import { NextRequest, NextResponse } from 'next/server'
 import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
@@ -126,7 +127,7 @@ export async function GET(req: NextRequest) {
       format: 'a4',
     })
 
-    const schoolName = schoolSettings?.name || 'SHABEERAN MUSTAFA SCHOOL BHUDAL ABAD'
+    const schoolName = schoolSettings?.name || SCHOOL_NAME
 
     // Header styling
     doc.setFont('helvetica', 'bold')

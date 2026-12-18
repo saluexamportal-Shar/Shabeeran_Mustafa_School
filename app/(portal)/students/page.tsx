@@ -1,5 +1,6 @@
 'use client'
 
+import { privatePhotoUrl } from '@/lib/photo-url'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import Link from 'next/link'
 import {
@@ -101,7 +102,7 @@ export default function StudentsPage() {
   const [newFamilyData, setNewFamilyData] = useState({
     parentName: '',
     whatsAppNumber: '',
-    address: 'Bhudal Abad, Sindh',
+    address: 'Thari Mirwah, Sindh',
   })
 
   const fetchStudents = useCallback(async () => {
@@ -354,7 +355,7 @@ export default function StudentsPage() {
         return photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={photo}
+            src={privatePhotoUrl(photo)}
             alt={name}
             className="w-10 h-10 rounded-full object-cover border border-slate-200 shadow-xs"
           />
@@ -650,7 +651,7 @@ export default function StudentsPage() {
                       {s.photoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={s.photoUrl}
+                          src={privatePhotoUrl(s.photoUrl)}
                           alt={s.name}
                           className="w-11 h-11 rounded-full object-cover border border-border"
                         />
@@ -734,7 +735,7 @@ export default function StudentsPage() {
                   {formData.photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={formData.photoUrl}
+                      src={privatePhotoUrl(formData.photoUrl)}
                       alt="Student"
                       className="w-16 h-16 rounded-full object-cover border-2 border-card shadow-xs"
                     />
@@ -950,7 +951,7 @@ export default function StudentsPage() {
                       <Label htmlFor="new-family-address">Home Address</Label>
                       <Input
                         id="new-family-address"
-                        placeholder="e.g. Bhudal Abad, Sindh"
+                        placeholder="e.g. Thari Mirwah, Sindh"
                         value={newFamilyData.address}
                         onChange={(e) =>
                           setNewFamilyData({ ...newFamilyData, address: e.target.value })

@@ -1,3 +1,4 @@
+import { SCHOOL_ADDRESS, SCHOOL_NAME } from '@/lib/school'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/permissions'
 import { db } from '@/lib/db'
@@ -90,8 +91,8 @@ export async function GET(req: NextRequest) {
     const colGap = 7
     const leftMargin = 10
 
-    const schoolName = settings?.name || 'Shabeeran Mustafa School Bhudal Abad'
-    const schoolAddress = settings?.address || 'Bhudal Abad, Sindh'
+    const schoolName = settings?.name || SCHOOL_NAME
+    const schoolAddress = settings?.address || SCHOOL_ADDRESS
     const challanMonth = `${monthNames[monthNum]} ${academicYear}`
 
     // Calculate total family fees

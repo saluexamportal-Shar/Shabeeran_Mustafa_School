@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import {
   FileSpreadsheet,
   Download,
@@ -16,6 +17,8 @@ import { ImportRowPreview } from '@/app/api/students/import/route'
 import { Button, Card } from '@/components/ui'
 
 export default function StudentImportWizard() {
+  const { data: session } = useSession()
+  const role = session?.user.role
   const [file, setFile] = useState<File | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
@@ -242,6 +245,12 @@ export default function StudentImportWizard() {
                 Select or drag-and-drop an <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded">.xlsx</code> or <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded">.csv</code> spreadsheet containing student records.
                 Use the provided template for automatic column mapping.
               </p>
+              {(role === 'admin' || role === 'headmaster') && (
+                <Link href="/general-register" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+                  Import a GR# spreadsheet in the General Register
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </Link>
+              )}
             </div>
 
             <div

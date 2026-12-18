@@ -1,3 +1,4 @@
+import { SCHOOL_ABBREVIATION } from '@/lib/school'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, canViewAllStudents, isTeacher, canManageStudents } from '@/lib/permissions'
 import { db } from '@/lib/db'
@@ -173,10 +174,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Generate studentCode: SMS-2026-XXXX
+    // Generate a student code using the school prefix, year and next number.
     const count = await db.student.count()
     const year = new Date().getFullYear()
-    const studentCode = `SMS-${year}-${String(count + 1).padStart(5, '0')}`
+    const studentCode = `${SCHOOL_ABBREVIATION}-${year}-${String(count + 1).padStart(5, '0')}`
     const qrToken = uuidv4()
 
     const student = await db.student.create({

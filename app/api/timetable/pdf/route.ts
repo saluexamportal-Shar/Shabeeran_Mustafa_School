@@ -1,3 +1,4 @@
+import { SCHOOL_ADDRESS, SCHOOL_NAME } from '@/lib/school'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/permissions'
 import { db } from '@/lib/db'
@@ -124,8 +125,8 @@ export async function GET(req: NextRequest) {
       format: 'a4',
     })
 
-    const schoolName = settings?.name || 'Shabeeran Mustafa School Bhudal Abad'
-    const schoolAddress = settings?.address || 'Bhudal Abad, Sindh'
+    const schoolName = settings?.name || SCHOOL_NAME
+    const schoolAddress = settings?.address || SCHOOL_ADDRESS
 
     // Header styling
     doc.setFont('helvetica', 'bold')
@@ -239,7 +240,7 @@ export async function GET(req: NextRequest) {
     doc.setFontSize(8)
     doc.setTextColor(148, 163, 184) // slate-400
     doc.text(
-      `Printed on: ${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} • SMS Bhudal Abad Portal`,
+      `Printed on: ${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} • ${schoolName} Portal`,
       14,
       Math.min(finalY + 15, 195)
     )

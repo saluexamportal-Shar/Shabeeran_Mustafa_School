@@ -1,3 +1,4 @@
+import { SCHOOL_ABBREVIATION, SCHOOL_ADDRESS, SCHOOL_NAME } from '@/lib/school'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, canManageStudents } from '@/lib/permissions'
 import { db } from '@/lib/db'
@@ -83,10 +84,10 @@ export async function GET(req: NextRequest) {
         doc.setTextColor(255, 255, 255)
         doc.setFontSize(8)
         doc.setFont('helvetica', 'bold')
-        doc.text('SHABEERAN MUSTAFA SCHOOL', x + cardWidth / 2, y + 4.5, { align: 'center' })
+        doc.text(SCHOOL_NAME.toUpperCase(), x + cardWidth / 2, y + 4.5, { align: 'center' })
         doc.setFontSize(5.5)
         doc.setFont('helvetica', 'normal')
-        doc.text('Bhudal Abad, Sindh • Student Identity Card', x + cardWidth / 2, y + 8.5, {
+        doc.text(`${SCHOOL_ADDRESS} • Student Identity Card`, x + cardWidth / 2, y + 8.5, {
           align: 'center',
         })
 
@@ -178,7 +179,7 @@ export async function GET(req: NextRequest) {
         doc.setTextColor(255, 255, 255)
         doc.setFontSize(8)
         doc.setFont('helvetica', 'bold')
-        doc.text('SHABEERAN MUSTAFA SCHOOL', x + cardWidth / 2, y + 4.5, { align: 'center' })
+        doc.text(SCHOOL_NAME.toUpperCase(), x + cardWidth / 2, y + 4.5, { align: 'center' })
         doc.setFontSize(5.5)
         doc.setFont('helvetica', 'normal')
         doc.text('Faculty & Staff Official Identity Card', x + cardWidth / 2, y + 8.5, {
@@ -218,7 +219,7 @@ export async function GET(req: NextRequest) {
         doc.setFontSize(5)
         doc.setTextColor(148, 163, 184)
         doc.text(`Staff Attendance & Identification Token`, x + 4, y + cardHeight - 3.5)
-        doc.text(`SMS-ADMIN`, x + cardWidth - 4, y + cardHeight - 3.5, { align: 'right' })
+        doc.text(`${SCHOOL_ABBREVIATION}-ADMIN`, x + cardWidth - 4, y + cardHeight - 3.5, { align: 'right' })
       }
     }
 

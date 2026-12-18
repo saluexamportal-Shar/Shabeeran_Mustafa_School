@@ -1,18 +1,25 @@
 'use client'
 
-import { useState } from 'react'
+import { SCHOOL_NAME } from '@/lib/school'
+import { Suspense, useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { GraduationCap, Lock, User, AlertCircle, Eye, EyeOff } from 'lucide-react'
-import { Suspense } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Label } from '@/components/ui/Label'
 
+function loginDestination(callbackUrl: string | null) {
+  if (!callbackUrl || !/^\/[a-z0-9]/i.test(callbackUrl)) return '/dashboard'
+
+  const target = new URL(callbackUrl, window.location.origin)
+  if (target.origin !== window.location.origin || target.pathname.startsWith('//')) return '/dashboard'
+  return target.pathname + target.search + target.hash
+}
+
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get('callbackUrl') ?? '/dashboard'
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -38,7 +45,7 @@ function LoginForm() {
       } else if (result?.error) {
         setError('Invalid username or password.')
       } else {
-        router.push(callbackUrl)
+        router.replace(loginDestination(searchParams.get('callbackUrl')))
         router.refresh()
       }
     } catch {
@@ -58,12 +65,12 @@ function LoginForm() {
             <div className="inline-flex items-center justify-center w-14 h-14 bg-white/20 rounded-full mb-3 shadow-xs">
               <GraduationCap className="w-8 h-8 text-white" />
             </div>
-            <h1 className="font-heading text-xl font-bold leading-tight">Shabeeran Mustafa School</h1>
-            <p className="text-indigo-200 text-xs mt-1">Bhudal Abad — Staff & Parent Portal</p>
+            <h1 className="font-heading text-xl font-bold leading-tight">{SCHOOL_NAME}</h1>
+            <p className="text-indigo-200 text-xs mt-1">Staff Portal</p>
           </div>
 
           <div className="px-8 py-7">
-            <h2 className="font-heading text-lg font-bold text-foreground mb-5">Sign in to continue</h2>
+            <h2 className="font-heading text-lg font-bold text-foreground mb-5">Staff sign-in</h2>
 
             {error && (
               <div className="mb-4 flex items-start gap-2.5 p-3.5 rounded-[10px] bg-rose-50 border border-rose-200 text-rose-800 text-xs leading-relaxed">
@@ -131,7 +138,7 @@ function LoginForm() {
             </form>
 
             <p className="mt-5 text-center text-xs text-muted">
-              This is a private educational portal. Unauthorised access is prohibited.
+              Access is limited to authorized school staff. Contact the school administrator for an account.
             </p>
           </div>
         </div>

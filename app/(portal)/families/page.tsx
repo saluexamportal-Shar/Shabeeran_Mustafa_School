@@ -62,7 +62,7 @@ export default function FamiliesPage() {
     parentName: '',
     whatsAppNumber: '',
     cnic: '',
-    address: 'Bhudal Abad, Thari Mirwah, Sindh',
+    address: 'Thari Mirwah, Sindh',
     email: '',
   })
 
@@ -95,7 +95,7 @@ export default function FamiliesPage() {
       parentName: '',
       whatsAppNumber: '',
       cnic: '',
-      address: 'Bhudal Abad, Thari Mirwah, Sindh',
+      address: 'Thari Mirwah, Sindh',
       email: '',
     })
     setFormError(null)

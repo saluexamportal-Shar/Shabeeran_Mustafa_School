@@ -15,35 +15,29 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { useState, useEffect, useRef, useMemo } from 'react'
-import type { Role } from '@prisma/client'
+import { STAFF_ROLES, type StaffRole } from '@/lib/staff-roles'
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
 
-const ROLE_LABELS: Record<Role, string> = {
+const ROLE_LABELS: Record<StaffRole, string> = {
   admin: 'Administrator',
   headmaster: 'Headmaster',
   accountant: 'Accountant',
   teacher: 'Teacher',
-  parent: 'Parent',
-  student: 'Student',
   attendanceMarker: 'Attendance Marker',
 }
 
 type User = {
-  id: string
   username: string
-  role: Role
-  staffId: number | null
-  studentId: number | null
-  familyId: number | null
+  role: StaffRole
 }
 
 interface SearchablePage {
   title: string
   href: string
   group: string
-  roles: Role[]
+  roles: readonly StaffRole[]
   description: string
 }
 
@@ -52,7 +46,7 @@ const SEARCHABLE_PAGES: SearchablePage[] = [
     title: 'Dashboard',
     href: '/dashboard',
     group: 'Overview',
-    roles: ['admin', 'headmaster', 'accountant', 'teacher', 'parent', 'student', 'attendanceMarker'],
+    roles: STAFF_ROLES,
     description: 'Portal overview & KPI summaries',
   },
   {
@@ -84,6 +78,13 @@ const SEARCHABLE_PAGES: SearchablePage[] = [
     description: 'Assign teachers to classes and subjects',
   },
   {
+    title: 'General Register',
+    href: '/general-register',
+    group: 'Students',
+    roles: ['admin', 'headmaster'],
+    description: 'Find admission records or import a GR# spreadsheet',
+  },
+  {
     title: 'Students Registry',
     href: '/students',
     group: 'Students',
@@ -101,7 +102,7 @@ const SEARCHABLE_PAGES: SearchablePage[] = [
     title: 'Families & Siblings',
     href: '/families',
     group: 'Students',
-    roles: ['admin', 'headmaster', 'parent'],
+    roles: ['admin', 'headmaster'],
     description: 'Family grouping, guardians & sibling links',
   },
   {
@@ -115,22 +116,29 @@ const SEARCHABLE_PAGES: SearchablePage[] = [
     title: 'Daily Attendance Register',
     href: '/attendance',
     group: 'Attendance',
-    roles: ['admin', 'headmaster', 'teacher', 'parent', 'student', 'attendanceMarker'],
+    roles: ['admin', 'headmaster', 'teacher', 'attendanceMarker'],
     description: 'Mark and review daily student attendance',
   },
   {
     title: 'Live QR Scanner',
     href: '/attendance/scanner',
     group: 'Attendance',
-    roles: ['admin', 'headmaster', 'teacher', 'parent', 'student', 'attendanceMarker'],
+    roles: ['admin', 'headmaster', 'teacher', 'attendanceMarker'],
     description: 'Scan student badges with camera or barcode reader',
   },
   {
     title: 'Attendance Reports & Analytics',
     href: '/attendance/reports',
     group: 'Attendance',
-    roles: ['admin', 'headmaster', 'teacher', 'parent', 'student', 'attendanceMarker'],
+    roles: ['admin', 'headmaster', 'teacher', 'accountant'],
     description: 'Attendance rate trends, breakdowns, exports',
+  },
+  {
+    title: 'Exam Attendance & Slips',
+    href: '/exam-attendance',
+    group: 'Attendance',
+    roles: ['admin', 'headmaster', 'teacher', 'attendanceMarker'],
+    description: 'Scan exam slips and print attendance sheets',
   },
   {
     title: 'Staff Attendance Register',
@@ -150,14 +158,14 @@ const SEARCHABLE_PAGES: SearchablePage[] = [
     title: 'Staff Attendance Reports',
     href: '/teacher-attendance/reports',
     group: 'Attendance',
-    roles: ['admin', 'headmaster'],
+    roles: ['admin', 'headmaster', 'teacher', 'attendanceMarker'],
     description: 'Teacher punctuality, monthly working days & analytics',
   },
   {
     title: 'Academic Timetable',
     href: '/timetable',
     group: 'Academics',
-    roles: ['admin', 'headmaster', 'teacher', 'parent', 'student'],
+    roles: ['admin', 'headmaster', 'teacher'],
     description: 'Weekly schedule matrix, period timings & printable PDF',
   },
   {
@@ -171,7 +179,7 @@ const SEARCHABLE_PAGES: SearchablePage[] = [
     title: 'Fee Management & Accounting',
     href: '/fees',
     group: 'Finance',
-    roles: ['admin', 'headmaster', 'accountant', 'parent', 'student'],
+    roles: ['admin', 'headmaster', 'accountant'],
     description: 'Monthly fee roster, payment receipts & challan generation',
   },
   {
@@ -185,7 +193,7 @@ const SEARCHABLE_PAGES: SearchablePage[] = [
     title: 'Exams & Marks Results',
     href: '/results',
     group: 'Academics',
-    roles: ['admin', 'headmaster', 'teacher', 'parent', 'student'],
+    roles: ['admin', 'headmaster', 'teacher'],
     description: 'Class gazette rankings, marks entry register & PDF report cards',
   },
   {
@@ -206,7 +214,7 @@ const SEARCHABLE_PAGES: SearchablePage[] = [
     title: 'Change Password',
     href: '/change-password',
     group: 'Account',
-    roles: ['admin', 'headmaster', 'accountant', 'teacher', 'parent', 'student', 'attendanceMarker'],
+    roles: STAFF_ROLES,
     description: 'Update current login password',
   },
 ]

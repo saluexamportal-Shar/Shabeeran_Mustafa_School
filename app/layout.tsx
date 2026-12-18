@@ -1,3 +1,4 @@
+import { SCHOOL_NAME } from '@/lib/school'
 import type { Metadata } from 'next'
 import { Inter, Plus_Jakarta_Sans, Noto_Nastaliq_Urdu } from 'next/font/google'
 import './globals.css'
@@ -23,8 +24,8 @@ const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
 })
 
 export const metadata: Metadata = {
-  title: 'Shabeeran Mustafa School — Management Portal',
-  description: 'Private school management portal',
+  title: `${SCHOOL_NAME} — Staff Portal`,
+  description: `Staff portal for ${SCHOOL_NAME}`,
   robots: { index: false, follow: false },
 }
 

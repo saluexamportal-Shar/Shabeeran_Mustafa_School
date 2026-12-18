@@ -1,6 +1,6 @@
 # School Management Portal — PLAN.md
 
-> **School:** Shabeeran Mustafa School Bhudal Abad  
+> **School:** Govt. Boys High School Thari Mirwah
 > **Scale:** ~12,000 students · 67 staff  
 > **Last updated:** Phase 0 (Audit + Plan) — awaiting approval
 

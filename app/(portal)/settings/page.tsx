@@ -1,5 +1,6 @@
 'use client'
 
+import { SCHOOL_NAME } from '@/lib/school'
 import { useState, useEffect } from 'react'
 import { School, Clock, Calendar, Mail } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -124,7 +125,7 @@ export default function SettingsPage() {
                   id="school-name"
                   value={settings.name}
                   onChange={(e) => setSettings({ ...settings, name: e.target.value })}
-                  placeholder="e.g. Shabeeran Mustafa School Bhudal Abad"
+                  placeholder={SCHOOL_NAME}
                   required
                 />
               </div>

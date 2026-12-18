@@ -1,30 +1,29 @@
 import NextAuth from 'next-auth'
 import { authConfig } from '@/auth.config'
 import { NextResponse } from 'next/server'
+import { isStaffRole } from '@/lib/staff-roles'
 
 const { auth } = NextAuth(authConfig)
 
 export default auth((req) => {
   const { pathname } = req.nextUrl
-  const isLoggedIn = !!req.auth?.user
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mustChangePassword = (req.auth?.user as any)?.mustChangePassword
+  const user = req.auth?.user
+  const isApi = pathname.startsWith('/api/')
 
   // Allow static files, Next.js internals, and public paths
   const isPublic =
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/favicon') ||
-    pathname.startsWith('/robots') ||
-    pathname.startsWith('/login') ||
-    pathname.startsWith('/api/auth')
+    pathname === '/favicon.ico' ||
+    pathname === '/robots.txt' ||
+    pathname === '/login' ||
+    pathname.startsWith('/api/auth/')
 
   if (isPublic) {
     return NextResponse.next()
   }
 
   // Not logged in → return 401 for API, redirect to /login for pages
-  if (!isLoggedIn) {
-    if (pathname.startsWith('/api/')) {
+  if (!user || !isStaffRole(user.role)) {
+    if (isApi) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
     const loginUrl = new URL('/login', req.url)
@@ -34,15 +33,23 @@ export default auth((req) => {
 
   // Logged in but must change password → redirect to /change-password
   if (
-    mustChangePassword &&
+    user.mustChangePassword &&
     pathname !== '/change-password' &&
-    !pathname.startsWith('/api/auth') &&
-    !pathname.startsWith('/api/user/change-password')
+    pathname !== '/api/user/change-password'
   ) {
+    if (isApi) return NextResponse.json({ error: 'Change your password first.' }, { status: 403 })
     return NextResponse.redirect(new URL('/change-password', req.url))
   }
 
-  return NextResponse.next()
+  if (pathname.startsWith('/uploads/')) {
+    const url = req.nextUrl.clone()
+    url.pathname = '/api/upload/' + pathname.slice('/uploads/'.length)
+    return NextResponse.rewrite(url)
+  }
+
+  const response = NextResponse.next()
+  response.headers.set('Cache-Control', 'private, no-store')
+  return response
 })
 
 export const config = {

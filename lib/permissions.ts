@@ -1,6 +1,7 @@
 import type { Role } from '@prisma/client'
 import { auth } from './auth'
 import { NextResponse } from 'next/server'
+import { isStaffRole } from './staff-roles'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -16,13 +17,20 @@ export type SessionUser = {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Call at the top of every Route Handler. Returns the session user or throws a 401 response. */
-export async function requireAuth(): Promise<SessionUser> {
+export async function requireStaffSession(): Promise<SessionUser> {
   const session = await auth()
-  if (!session?.user) {
+  if (!session?.user || !isStaffRole(session.user.role)) {
     throw NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  return session.user as SessionUser
+  return session.user
+}
+
+export async function requireAuth(): Promise<SessionUser> {
+  const user = await requireStaffSession()
+  if (user.mustChangePassword) {
+    throw NextResponse.json({ error: 'Change your password first.' }, { status: 403 })
+  }
+  return user
 }
 
 /** Require auth + one of the allowed roles. Throws 403 if the role doesn't match. */

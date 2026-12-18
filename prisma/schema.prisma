@@ -1,4 +1,4 @@
-// Prisma schema — Shabeeran Mustafa School Management Portal
+// Prisma schema — Govt. Boys High School Thari Mirwah
 // Phase 1: Full schema with all roles, auth hardening, audit log
 
 generator client {
@@ -104,6 +104,8 @@ model User {
   family     Family?   @relation(fields: [familyId], references: [id])
   loginLogs  LoginLog[]
   auditLogs  AuditLog[]
+  invigilations ExamSitting[] @relation("Invigilator")
+  examScans     ExamCandidate[] @relation("ExamScan")
 
   @@index([role])
   @@index([familyId])
@@ -149,7 +151,7 @@ model AuditLog {
 
 model SchoolSettings {
   id                   Int      @id @default(autoincrement())
-  name                 String   @default("Shabeeran Mustafa School Bhudal Abad")
+  name                 String   @default("Govt. Boys High School Thari Mirwah")
   logoUrl              String?
   address              String?  @db.Text
   phone                String?
@@ -331,6 +333,7 @@ model Student {
   studentFeeRecords  StudentFeeRecord[]
   paymentAllocations PaymentAllocation[]
   examMarks          ExamMark[]
+  examCandidates     ExamCandidate[]
 
   @@unique([rollNumber, classId, sectionId])
   @@index([familyId])
@@ -673,4 +676,83 @@ model SyllabusTopic {
   subject Subject @relation(fields: [subjectId], references: [id])
 
   @@index([staffId, subjectId, classId])
+}
+
+// Historical admissions retain the original class and family details.
+// A GR number identifies a school record independently of a login or class roll.
+model GeneralRegisterEntry {
+  id            Int       @id @default(autoincrement())
+  grNumber      String    @unique
+  studentName   String
+  fatherName    String?
+  className     String
+  sectionName   String
+  dateOfBirth   DateTime? @db.Date
+  admissionDate DateTime? @db.Date
+  gender        String?
+  religion      String?
+  cnicOrBForm   String?
+  parentCnic    String?
+  contactNumber String?
+  semisCode     String?
+  motherTongue  String?
+  serialNumber  String?
+  sourceName    String?
+  sourceStatus  String?
+  createdAt     DateTime  @default(now())
+  examCandidates ExamCandidate[]
+
+  @@index([className, sectionName])
+}
+
+enum ExamRosterSource {
+  register
+  students
+}
+
+// A timetable has one sitting per paper. Seat numbers and QR codes stay fixed across papers.
+model ExamSitting {
+  id             Int              @id @default(autoincrement())
+  timetableId    String           @db.Uuid
+  scheduleVersion Int             @default(1)
+  examName       String
+  paper          String
+  date           DateTime         @db.Date
+  startTime      String
+  venue          String
+  className      String
+  sectionName    String
+  source         ExamRosterSource
+  invigilatorId  Int?
+  createdAt      DateTime         @default(now())
+  invigilator    User?            @relation("Invigilator", fields: [invigilatorId], references: [id])
+  candidates     ExamCandidate[]
+
+  @@unique([date, startTime, examName, paper, className, sectionName, source])
+  @@unique([timetableId, date, startTime])
+  @@index([invigilatorId, date])
+}
+
+model ExamCandidate {
+  id              Int       @id @default(autoincrement())
+  sittingId       Int
+  registerEntryId Int?
+  studentId       Int?
+  seatNumber      Int
+  studentName     String
+  fatherName      String?
+  studentCode     String
+  rollNumber      String?
+  token           String    @db.Uuid
+  attendedAt      DateTime?
+  markedById      Int?
+  sitting         ExamSitting           @relation(fields: [sittingId], references: [id])
+  registerEntry   GeneralRegisterEntry? @relation(fields: [registerEntryId], references: [id], onDelete: Restrict)
+  student         Student?              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  markedBy        User?                 @relation("ExamScan", fields: [markedById], references: [id], onDelete: Restrict)
+
+  @@unique([sittingId, seatNumber])
+  @@unique([sittingId, token])
+  @@unique([sittingId, registerEntryId])
+  @@unique([sittingId, studentId])
 }

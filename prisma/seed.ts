@@ -1,30 +1,59 @@
 /**
- * Seed script — Shabeeran Mustafa School Management Portal
+ * Seed script — Govt. Boys High School Thari Mirwah
  * Usage: npx prisma db seed
  *
  * Creates:
  *  - School settings
- *  - Demo accounts for all roles, including one first-login test account
+ *  - An administrator and optional staff accounts with temporary passwords
  *  - Sample classes and sections
  */
 
 import { db as prisma } from '../lib/db'
+import { SCHOOL_ADDRESS, SCHOOL_NAME } from '../lib/school'
+import type { StaffRole } from '../lib/staff-roles'
 import bcrypt from 'bcryptjs'
 
-async function hashPw(plain: string) {
-  return bcrypt.hash(plain, 12)
+const staffAccounts = [
+  { username: 'admin', role: 'admin', env: 'SEED_ADMIN_PASSWORD' },
+  { username: 'headmaster', role: 'headmaster', env: 'SEED_HEADMASTER_PASSWORD' },
+  { username: 'accountant', role: 'accountant', env: 'SEED_ACCOUNTANT_PASSWORD' },
+  { username: 'teacher', role: 'teacher', env: 'SEED_TEACHER_PASSWORD' },
+  { username: 'teacher.demo', role: 'teacher', env: 'SEED_TEACHER_DEMO_PASSWORD' },
+  { username: 'marker', role: 'attendanceMarker', env: 'SEED_MARKER_PASSWORD' },
+  { username: 'firstlogin.demo', role: 'teacher', env: 'SEED_FIRSTLOGIN_PASSWORD' },
+] satisfies { username: string; role: StaffRole; env: string }[]
+
+async function prepareStaffAccounts() {
+  const existing = await prisma.user.findMany({
+    where: { username: { in: staffAccounts.map(account => account.username) } },
+    select: { username: true },
+  })
+  const existingNames = new Set(existing.map(account => account.username))
+  const accounts = []
+  for (const { username, role, env } of staffAccounts) {
+    if (existingNames.has(username)) continue
+    const password = process.env[env]
+    if (!password && role !== 'admin') continue
+    if (!password || password.length < 8 || bcrypt.truncates(password)) {
+      console.error(`Set ${env} to a temporary password of at least 8 characters and at most 72 UTF-8 bytes.`)
+      throw new Error('Invalid seed configuration')
+    }
+    accounts.push({ username, role, passwordHash: await bcrypt.hash(password, 12) })
+  }
+  return accounts
 }
 
 async function main() {
   console.log('🌱 Seeding database…')
+  const accounts = await prepareStaffAccounts()
 
   // ── School Settings ──────────────────────────────────────────────────
   await prisma.schoolSettings.upsert({
     where: { id: 1 },
     update: {},
     create: {
-      name: 'Shabeeran Mustafa School Bhudal Abad',
-      address: 'Bhudal Abad, Thari Mirwah, Khairpur, Sindh, Pakistan',
+      name: SCHOOL_NAME,
+      address: SCHOOL_ADDRESS,
       phone: '+92-300-0000000',
       email: 'gbhstharimirwah@gmail.com',
       academicYear: '2026-27',
@@ -35,31 +64,13 @@ async function main() {
   })
 
   // ── Users ────────────────────────────────────────────────────────────
-  const users = [
-    { username: 'admin',           role: 'admin'            as const, password: 'Admin@123',   mustChange: false },
-    { username: 'headmaster',      role: 'headmaster'       as const, password: 'Head@123',    mustChange: false },
-    { username: 'accountant',      role: 'accountant'       as const, password: 'Acct@123',    mustChange: false },
-    { username: 'teacher',         role: 'teacher'          as const, password: 'Teacher@123', mustChange: false },
-    { username: 'teacher.demo',    role: 'teacher'          as const, password: 'Teacher@123', mustChange: false },
-    { username: 'parent',          role: 'parent'           as const, password: 'Parent@123',  mustChange: false },
-    { username: 'student',         role: 'student'          as const, password: 'Student@123', mustChange: false },
-    { username: 'marker',          role: 'attendanceMarker' as const, password: 'Marker@123',  mustChange: false },
-    { username: 'firstlogin.demo', role: 'teacher'          as const, password: 'Change@123',  mustChange: true },
-  ]
-
-  for (const u of users) {
-    const passwordHash = await hashPw(u.password)
+  for (const account of accounts) {
     await prisma.user.upsert({
-      where: { username: u.username },
+      where: { username: account.username },
       update: {},
-      create: {
-        username: u.username,
-        role: u.role,
-        passwordHash,
-        mustChangePassword: u.mustChange,
-      },
+      create: { ...account, mustChangePassword: true },
     })
-    console.log(`  ✓ User: ${u.username} (${u.role})`)
+    console.log(`  ✓ Staff account: ${account.username} (${account.role})`)
   }
 
   // ── Sample Classes ───────────────────────────────────────────────────
@@ -104,16 +115,12 @@ async function main() {
   console.log(`  ✓ ${subjects.length} subjects created`)
 
   console.log('\n✅ Seed complete!\n')
-  console.log('Initial demo credentials (existing passwords are preserved)')
-  users.forEach((u) => console.log(`  ${u.username.padEnd(18)} / ${u.password}`))
-  console.log('\nUse firstlogin.demo to test the required password change.')
 }
 
 main()
-  .then(() => prisma.$disconnect())
-  .catch((e) => {
-    console.error(e)
-    prisma.$disconnect()
-    process.exit(1)
+  .catch(() => {
+    console.error('School database seed failed.')
+    process.exitCode = 1
   })
+  .finally(() => prisma.$disconnect())
 

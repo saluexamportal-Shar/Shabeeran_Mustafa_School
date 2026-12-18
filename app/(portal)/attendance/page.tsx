@@ -1,5 +1,6 @@
 'use client'
 
+import { privatePhotoUrl } from '@/lib/photo-url'
 import { useState, useEffect, useCallback } from 'react'
 import {
   CalendarCheck,
@@ -587,7 +588,8 @@ export default function AttendanceRegisterPage() {
                           <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center font-bold text-secondary overflow-hidden shrink-0 border border-border">
                             {row.student.photoUrl ? (
                               <Image
-                                src={row.student.photoUrl}
+                                src={privatePhotoUrl(row.student.photoUrl)}
+                                unoptimized
                                 alt={row.student.name}
                                 width={36}
                                 height={36}

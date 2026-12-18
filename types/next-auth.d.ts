@@ -15,6 +15,7 @@ declare module 'next-auth' {
   }
 
   interface User {
+    staffKey: string
     id: string
     username: string
     role: Role
@@ -27,6 +28,7 @@ declare module 'next-auth' {
 
 declare module 'next-auth/jwt' {
   interface JWT {
+    staffKey: string
     id: string
     username: string
     role: Role

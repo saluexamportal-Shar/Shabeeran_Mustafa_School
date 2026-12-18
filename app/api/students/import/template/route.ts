@@ -1,3 +1,4 @@
+import { SCHOOL_NAME } from '@/lib/school'
 import { NextResponse } from 'next/server'
 import { requireAuth, canManageStudents } from '@/lib/permissions'
 import ExcelJS from 'exceljs'
@@ -10,7 +11,7 @@ export async function GET() {
     }
 
     const workbook = new ExcelJS.Workbook()
-    workbook.creator = 'Shabeeran Mustafa School'
+    workbook.creator = SCHOOL_NAME
     workbook.created = new Date()
 
     const worksheet = workbook.addWorksheet('Students Import Template')
@@ -48,7 +49,7 @@ export async function GET() {
       rollNumber: '101',
       parentName: 'Ghulam Mustafa',
       whatsApp: '+923001234567',
-      address: 'Main Bazaar, Bhudal Abad, Thari Mirwah',
+      address: 'Main Bazaar, Thari Mirwah',
     })
 
     worksheet.addRow({
@@ -61,7 +62,7 @@ export async function GET() {
       rollNumber: '102',
       parentName: 'Ghulam Mustafa',
       whatsApp: '+923001234567',
-      address: 'Main Bazaar, Bhudal Abad, Thari Mirwah',
+      address: 'Main Bazaar, Thari Mirwah',
     })
 
     const buffer = await workbook.xlsx.writeBuffer()

@@ -1,3 +1,4 @@
+import { SCHOOL_NAME } from '@/lib/school'
 import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -10,17 +11,16 @@ import {
   Clock,
   Calendar,
 } from 'lucide-react'
-import type { Role } from '@prisma/client'
+import { isStaffRole } from '@/lib/staff-roles'
 import { KpiCard, Card, CardHeader, CardTitle, CardDescription, Badge, Button } from '@/components/ui'
 import { getStaffLeaveBalance } from '@/lib/leave'
-import { computeFeeValues } from '@/lib/fees'
 
 export default async function DashboardPage() {
   const session = await auth()
-  if (!session?.user) redirect('/login')
+  if (!session?.user || !isStaffRole(session.user.role)) redirect('/login')
 
   const user = session.user
-  const role = user.role as Role
+  const role = user.role
 
   const now = new Date()
   const todayDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
@@ -122,55 +122,6 @@ export default async function DashboardPage() {
     }
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // 4. PARENT & STUDENT DATA
-  // ─────────────────────────────────────────────────────────────
-  let parentStudentData = null
-  if (role === 'parent' || role === 'student') {
-    let studentIds: number[] = []
-    if (role === 'student' && user.studentId) {
-      studentIds = [user.studentId]
-    } else if (role === 'parent' && user.familyId) {
-      const familyStudents = await db.student.findMany({
-        where: { familyId: user.familyId, deletedAt: null },
-        select: { id: true },
-      })
-      studentIds = familyStudents.map((s) => s.id)
-    }
-
-    const [students, feeRecords, recentAttendances] = await Promise.all([
-      db.student.findMany({
-        where: { id: { in: studentIds } },
-        include: { class: true, section: true },
-      }),
-      db.studentFeeRecord.findMany({
-        where: { studentId: { in: studentIds } },
-      }),
-      db.studentAttendance.findMany({
-        where: { studentId: { in: studentIds } },
-        orderBy: { date: 'desc' },
-        take: 10,
-      }),
-    ])
-
-    let totalBalance = 0
-    for (const rec of feeRecords) {
-      totalBalance += computeFeeValues(rec).balance
-    }
-
-    const totalAttendanceDays = recentAttendances.length
-    const presentDays = recentAttendances.filter((a) => a.status === 'Present').length
-    const attendancePercent =
-      totalAttendanceDays > 0 ? Math.round((presentDays / totalAttendanceDays) * 100) : 100
-
-    parentStudentData = {
-      students,
-      totalBalance,
-      attendancePercent,
-      recentAttendances,
-    }
-  }
-
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
@@ -179,7 +130,7 @@ export default async function DashboardPage() {
           Welcome back, <span className="text-primary">{user.username}</span>
         </h1>
         <p className="text-secondary text-sm mt-1">
-          Shabeeran Mustafa School Bhudal Abad —{' '}
+          {SCHOOL_NAME} —{' '}
           {now.toLocaleDateString('en-PK', {
             weekday: 'long',
             year: 'numeric',
@@ -244,7 +195,7 @@ export default async function DashboardPage() {
                 { label: 'Fees Grid', href: '/fees', icon: DollarSign, color: 'text-emerald-700 bg-emerald-50' },
                 { label: 'Exams & Marks', href: '/results', icon: Award, color: 'text-purple-700 bg-purple-50' },
                 { label: 'WhatsApp', href: '/whatsapp', icon: MessageSquare, color: 'text-sky-700 bg-sky-50' },
-              ].map((m) => {
+              ].filter((item) => item.href !== '/whatsapp' || role === 'admin').map((m) => {
                 const Icon = m.icon
                 return (
                   <Link
@@ -411,80 +362,6 @@ export default async function DashboardPage() {
                   Dispatch WhatsApp Reminders
                 </Button>
               </Link>
-            </div>
-          </Card>
-        </div>
-      )}
-
-      {/* ─────────────────────────────────────────────────────────────
-          ROLE: PARENT & STUDENT DASHBOARD
-          ───────────────────────────────────────────────────────────── */}
-      {parentStudentData && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <KpiCard
-              title="Attendance Rate"
-              value={`${parentStudentData.attendancePercent}%`}
-              iconName="calendar"
-              accent="emerald"
-              subtitle="Recent attendance history"
-            />
-            <KpiCard
-              title="Fee Balance Due"
-              value={`PKR ${Math.round(parentStudentData.totalBalance).toLocaleString()}`}
-              iconName="dollar"
-              accent={parentStudentData.totalBalance > 0 ? 'amber' : 'emerald'}
-              subtitle={parentStudentData.totalBalance > 0 ? 'Payment pending' : 'All clear'}
-              href="/fees"
-            />
-            <KpiCard
-              title="Enrolled Students"
-              value={parentStudentData.students.length.toLocaleString()}
-              iconName="students"
-              accent="indigo"
-              subtitle="Student profile accounts"
-            />
-          </div>
-
-          <Card className="p-5">
-            <CardHeader className="p-0 pb-4">
-              <CardTitle className="text-base font-semibold">Student Profiles</CardTitle>
-              <CardDescription className="text-xs">
-                Your enrolled children and academic class records
-              </CardDescription>
-            </CardHeader>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {parentStudentData.students.map((st) => (
-                <div
-                  key={st.id}
-                  className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-foreground">{st.name}</span>
-                    <Badge variant="outline" className="text-xs">
-                      Class {st.class.name} - {st.section.name}
-                    </Badge>
-                  </div>
-                  <div className="text-xs text-muted-foreground flex gap-4">
-                    <span>Roll #{st.rollNumber}</span>
-                    <span>GR #{st.studentCode}</span>
-                  </div>
-                  <div className="pt-2 flex gap-2">
-                    <Link href="/results">
-                      <Button variant="outline" size="sm" className="text-xs h-7 gap-1">
-                        <Award className="h-3.5 w-3.5 text-primary" />
-                        Report Card
-                      </Button>
-                    </Link>
-                    <Link href="/timetable">
-                      <Button variant="outline" size="sm" className="text-xs h-7 gap-1">
-                        <Calendar className="h-3.5 w-3.5" />
-                        Class Schedule
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              ))}
             </div>
           </Card>
         </div>

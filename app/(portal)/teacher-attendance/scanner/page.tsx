@@ -1,5 +1,6 @@
 'use client'
 
+import { privatePhotoUrl } from '@/lib/photo-url'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   QrCode,
@@ -449,7 +450,8 @@ export default function TeacherAttendanceScannerPage() {
                   <div className="w-14 h-14 rounded-full bg-card border-2 border-border overflow-hidden shrink-0 flex items-center justify-center font-heading font-bold text-lg text-primary shadow-xs">
                     {lastScanned.photoUrl ? (
                       <Image
-                        src={lastScanned.photoUrl}
+                        src={privatePhotoUrl(lastScanned.photoUrl)}
+                        unoptimized
                         alt={lastScanned.name}
                         width={56}
                         height={56}

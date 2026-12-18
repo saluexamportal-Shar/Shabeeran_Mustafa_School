@@ -1,6 +1,8 @@
 'use client'
 
+import { SCHOOL_NAME } from '@/lib/school'
 import React, { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
 import type { Role } from '@prisma/client'
 import {
   Award,
@@ -10,6 +12,7 @@ import {
   FileSpreadsheet,
   Lock,
   Plus,
+  ScanLine,
   Sparkles,
   Unlock,
   GraduationCap,
@@ -313,7 +316,15 @@ export default function ResultsClientView({ role }: { role: Role }) {
         description="Term examination gazettes, teacher marks entry register, and official student result cards"
         breadcrumbs="Dashboard / Academics / Results & Gazette"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {(isAdminOrHeadmaster || role === 'teacher' || role === 'attendanceMarker') && (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/exam-attendance">
+                  <ScanLine className="h-4 w-4" />
+                  Exam attendance
+                </Link>
+              </Button>
+            )}
             {isAdminOrHeadmaster && (
               <Button
                 variant="outline"
@@ -962,7 +973,7 @@ export default function ResultsClientView({ role }: { role: Role }) {
                     {/* Card Header */}
                     <div className="text-center space-y-1 pb-4 border-b border-border">
                       <h2 className="text-lg font-bold text-foreground font-heading">
-                        SHABEERAN MUSTAFA SCHOOL BHUDAL ABAD
+                        {SCHOOL_NAME.toUpperCase()}
                       </h2>
                       <p className="text-xs text-muted-foreground">
                         Official Academic Progress Report Card
